@@ -1,0 +1,932 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瞭望系统 · 模型引擎</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/css/layui.css">
+    <script src="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/layui.js"></script>
+    <style>
+        :root {
+            --bg-deep: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f1f5f9;
+            --border-subtle: #e2e8f0;
+            --accent: #4f46e5;
+            --accent-soft: rgba(79, 70, 229, 0.1);
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --gradient-brand: linear-gradient(135deg, #4f46e5, #8b5cf6);
+            --gradient-cool: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            --green: #22c55e;
+            --amber: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Inter", "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 背景粒子动画 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background:
+                radial-gradient(ellipse 80% 60% at 20% 20%, rgba(79,70,229,0.04) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 50% at 80% 80%, rgba(139,92,246,0.04) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 40% at 50% 50%, rgba(59,130,246,0.03) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .page-wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px 20px;
+        }
+
+        /* ========== 顶部标题栏 ========== */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+            padding: 0 4px;
+        }
+        .page-header .title-group {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .page-header .title-icon {
+            width: 48px; height: 48px;
+            border-radius: 14px;
+            background: var(--gradient-brand);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 8px 24px rgba(79,70,229,0.3);
+        }
+        .page-header h1 {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #1e293b 30%, #475569);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .page-header .subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        .page-header .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            height: 40px;
+            padding: 0 22px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: var(--gradient-brand);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(79,70,229,0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 28px rgba(79,70,229,0.4);
+        }
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+        }
+        .btn-ghost:hover {
+            background: rgba(0,0,0,0.02);
+            border-color: #cbd5e1;
+            color: var(--text-primary);
+        }
+
+        /* ========== 统计摘要条 ========== */
+        .stats-bar {
+            display: flex;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .stat-chip {
+            flex: 1;
+            padding: 16px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .stat-chip .sc-icon {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .sc-icon.models { background: rgba(59,130,246,0.15); color: #3b82f6; }
+        .sc-icon.active { background: rgba(34,197,94,0.15); color: var(--green); }
+        .sc-icon.tokens { background: rgba(139,92,246,0.15); color: #8b5cf6; }
+        .sc-icon.requests { background: rgba(245,158,11,0.15); color: var(--amber); }
+        .stat-chip .sc-info { display: flex; flex-direction: column; }
+        .stat-chip .sc-value { font-size: 22px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.5px; }
+        .stat-chip .sc-label { font-size: 12px; color: var(--text-muted); }
+
+        /* ========== 卡片网格 ========== */
+        .model-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+        .model-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        .model-card:hover {
+            border-color: #cbd5e1;
+            transform: translateY(-4px);
+            box-shadow: 0 16px 48px rgba(0,0,0,0.08), 0 0 0 1px rgba(79,70,229,0.1);
+        }
+        .model-card.disabled {
+            opacity: 0.45;
+            filter: grayscale(0.5);
+        }
+        .model-card.disabled:hover { opacity: 0.65; }
+
+        /* 卡片顶部渐变条 */
+        .model-card .card-accent {
+            height: 3px;
+            width: 100%;
+            flex-shrink: 0;
+        }
+        .model-card .card-accent.openai { background: linear-gradient(90deg, #10a37f, #3b82f6); }
+        .model-card .card-accent.azure { background: linear-gradient(90deg, #0078d4, #50e6ff); }
+        .model-card .card-accent.default { background: var(--gradient-brand); }
+        .model-card .card-accent.custom { background: var(--gradient-cool); }
+
+        /* 卡片内容 */
+        .card-body { padding: 16px 18px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .card-name {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.3px;
+        }
+        .card-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+        .badge {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .badge-default { background: var(--accent-soft); color: var(--accent); }
+        .badge-provider { background: rgba(59,130,246,0.12); color: #3b82f6; }
+        .badge-active { background: rgba(34,197,94,0.12); color: var(--green); }
+        .badge-inactive { background: rgba(139,148,168,0.12); color: var(--text-muted); }
+
+        .card-model-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: "SF Mono", "Consolas", monospace;
+        }
+        .card-model-info .dot-sep {
+            width: 4px; height: 4px;
+            background: var(--text-muted);
+            border-radius: 50%;
+        }
+        .card-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* Token 统计区域 */
+        .card-tokens {
+            background: rgba(0,0,0,0.03);
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .token-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .token-row .token-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .token-row .token-value {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+            font-family: "SF Mono", "Consolas", monospace;
+        }
+        .token-bar-wrap {
+            height: 4px;
+            background: rgba(0,0,0,0.06);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .token-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.6s ease;
+        }
+        .token-bar-fill.prompt { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+        .token-bar-fill.completion { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+
+        /* 卡片操作区 */
+        .card-actions {
+            display: flex;
+            gap: 6px;
+            border-top: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+        }
+        .ca-btn {
+            flex: 1;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .ca-btn:hover { background: rgba(0,0,0,0.04); border-color: #cbd5e1; color: #000; }
+        .ca-btn.danger:hover { background: rgba(225,29,72,0.08); border-color: var(--accent); color: var(--accent); }
+        .ca-btn.primary-action:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+        /* 空状态 */
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 80px 20px;
+        }
+        .empty-state .es-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+        .empty-state .es-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        .empty-state .es-desc { font-size: 13px; color: var(--text-muted); }
+
+        /* ========== 弹窗表单 ========== */
+        .form-dark {
+            padding: 20px 24px;
+            max-height: 70vh;
+            overflow-y: auto;
+            background: var(--bg-card);
+        }
+        .form-dark .fd-group {
+            margin-bottom: 16px;
+        }
+        .form-dark .fd-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 6px;
+        }
+        .form-dark .fd-input,
+        .form-dark .fd-select,
+        .form-dark .fd-textarea {
+            width: 100%;
+            height: 42px;
+            padding: 0 14px;
+            background: rgba(0,0,0,0.02);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .form-dark .fd-textarea {
+            height: 80px;
+            padding: 12px 14px;
+            resize: vertical;
+            font-family: "SF Mono", "Consolas", monospace;
+            font-size: 12px;
+        }
+        .form-dark .fd-input:focus,
+        .form-dark .fd-select:focus,
+        .form-dark .fd-textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+            background: rgba(79,70,229,0.02);
+        }
+        .form-dark .fd-select {
+            appearance: none;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238b94a8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 12px center;
+            background-repeat: no-repeat;
+            background-size: 20px;
+            padding-right: 40px;
+        }
+        .form-dark .fd-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .form-dark .fd-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 24px;
+            justify-content: flex-end;
+        }
+        .form-dark .fd-actions button {
+            height: 40px;
+            padding: 0 28px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+        .form-dark .fd-actions .btn-save {
+            background: var(--gradient-brand);
+            color: #fff;
+        }
+        .form-dark .fd-actions .btn-save:hover { box-shadow: 0 4px 16px rgba(225,29,72,0.4); }
+        .form-dark .fd-actions .btn-cancel {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+        }
+        .form-dark .fd-actions .btn-cancel:hover { background: rgba(0,0,0,0.04); }
+
+        /* SSE控制台弹窗 */
+        .sse-console {
+            padding: 16px 20px;
+            max-height: 50vh;
+            overflow-y: auto;
+            font-family: "SF Mono", "Consolas", monospace;
+            font-size: 13px;
+            line-height: 1.8;
+            background: #f8fafc;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            margin: 16px;
+            color: var(--text-primary);
+            min-height: 100px;
+        }
+        .sse-console .sse-token {
+            color: #1e293b;
+        }
+        .sse-console .sse-meta {
+            color: #7c3aed;
+            font-size: 11px;
+        }
+        .sse-console .sse-error {
+            color: #ef4444;
+        }
+
+        @media (max-width: 1000px) {
+            .model-grid { grid-template-columns: repeat(2, 1fr); }
+            .stats-bar { flex-wrap: wrap; }
+            .stat-chip { flex: 1 1 calc(50% - 7px); }
+        }
+        @media (max-width: 640px) {
+            .model-grid { grid-template-columns: 1fr; }
+            .page-header { flex-direction: column; gap: 12px; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+<div class="page-wrapper">
+    <!-- 顶部 -->
+    <div class="page-header">
+        <div class="title-group">
+            <div class="title-icon">&#9883;</div>
+            <div>
+                <h1>模型引擎</h1>
+                <div class="subtitle">OPENAI API 范式 · 多模型接入与管理</div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-ghost" onclick="refreshStats()" title="刷新统计">
+                <i class="layui-icon layui-icon-refresh"></i> 刷新
+            </button>
+            <button class="btn btn-primary" onclick="showCreateForm()">
+                <i class="layui-icon layui-icon-addition"></i> 接入模型
+            </button>
+        </div>
+    </div>
+
+    <!-- 统计摘要 -->
+    <div class="stats-bar" id="statsBar">
+        <div class="stat-chip">
+            <div class="sc-icon models">&#9883;</div>
+            <div class="sc-info">
+                <span class="sc-value" id="statTotal">-</span>
+                <span class="sc-label">模型总数</span>
+            </div>
+        </div>
+        <div class="stat-chip">
+            <div class="sc-icon active">&#9733;</div>
+            <div class="sc-info">
+                <span class="sc-value" id="statActive">-</span>
+                <span class="sc-label">已启用</span>
+            </div>
+        </div>
+        <div class="stat-chip">
+            <div class="sc-icon tokens">&#9670;</div>
+            <div class="sc-info">
+                <span class="sc-value" id="statTokens">-</span>
+                <span class="sc-label">Token 总消耗</span>
+            </div>
+        </div>
+        <div class="stat-chip">
+            <div class="sc-icon requests">&#8644;</div>
+            <div class="sc-info">
+                <span class="sc-value" id="statRequests">-</span>
+                <span class="sc-label">请求总数</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模型卡片网格 -->
+    <div class="model-grid" id="modelGrid">
+        <div class="empty-state">
+            <div class="es-icon">&#9883;</div>
+            <div class="es-title">尚未接入任何模型</div>
+            <div class="es-desc">点击右上角「接入模型」开始配置您的第一个 AI 模型引擎</div>
+        </div>
+    </div>
+</div>
+
+<script>
+var xsrfToken = "{{ xsrf_token }}";
+var modelsData = {% raw models_json %};
+
+// ========== 渲染 ==========
+function render() {
+    var grid = document.getElementById('modelGrid');
+    if (modelsData.length === 0) {
+        grid.innerHTML = '<div class="empty-state"><div class="es-icon">&#9883;</div><div class="es-title">尚未接入任何模型</div><div class="es-desc">点击右上角「接入模型」开始配置您的第一个 AI 模型引擎</div></div>';
+        updateStats();
+        return;
+    }
+
+    var html = '';
+    for (var i = 0; i < modelsData.length; i++) {
+        var m = modelsData[i];
+        var disabledClass = m.status == 0 ? ' disabled' : '';
+        var providerClass = m.provider || 'custom';
+
+        html += '<div class="model-card' + disabledClass + '" id="card-' + m.id + '">';
+        html += '<div class="card-accent ' + (m.is_default ? 'default' : providerClass) + '"></div>';
+        html += '<div class="card-body">';
+
+        // 顶部：名称 + 标签
+        html += '<div class="card-top">';
+        html += '<span class="card-name">' + escapeHtml(m.name) + '</span>';
+        html += '<div class="card-badges">';
+        if (m.is_default) {
+            html += '<span class="badge badge-default">&#9733; 默认</span>';
+        }
+        html += '<span class="badge badge-provider">' + escapeHtml(m.provider || 'openai') + '</span>';
+        if (m.status == 1) {
+            html += '<span class="badge badge-active">运行中</span>';
+        } else {
+            html += '<span class="badge badge-inactive">已停用</span>';
+        }
+        html += '</div></div>';
+
+        // 模型名
+        html += '<div class="card-model-info">';
+        html += '<span>' + escapeHtml(m.model_name) + '</span>';
+        html += '<span class="dot-sep"></span>';
+        html += '<span>Max ' + (m.max_tokens || 4096) + 't</span>';
+        html += '<span class="dot-sep"></span>';
+        html += '<span>Temp ' + (m.temperature || 0.7) + '</span>';
+        html += '</div>';
+
+        // 描述
+        if (m.description) {
+            html += '<div class="card-desc">' + escapeHtml(m.description) + '</div>';
+        }
+
+        // Token 统计
+        html += '<div class="card-tokens">';
+        var pt = parseInt(m.total_prompt_tokens) || 0;
+        var ct = parseInt(m.total_completion_tokens) || 0;
+        var total = pt + ct;
+        var ptPct = total > 0 ? (pt / total * 100).toFixed(0) : 0;
+        var ctPct = total > 0 ? (ct / total * 100).toFixed(0) : 0;
+
+        html += '<div class="token-row"><span class="token-label">Prompt Tokens</span><span class="token-value">' + formatNum(pt) + '</span></div>';
+        html += '<div class="token-bar-wrap"><div class="token-bar-fill prompt" style="width:' + ptPct + '%"></div></div>';
+        html += '<div class="token-row"><span class="token-label">Completion Tokens</span><span class="token-value">' + formatNum(ct) + '</span></div>';
+        html += '<div class="token-bar-wrap"><div class="token-bar-fill completion" style="width:' + ctPct + '%"></div></div>';
+        html += '<div class="token-row" style="margin-top:2px;">';
+        html += '<span class="token-label">请求次数</span>';
+        html += '<span class="token-value" style="font-size:13px;">' + (m.request_count || 0) + '</span>';
+        html += '</div>';
+        html += '</div>';
+
+        html += '</div>'; // card-body
+
+        // 操作按钮
+        html += '<div class="card-actions">';
+        html += '<button class="ca-btn primary-action" onclick="showSSEConsole(' + m.id + ')" title="SSE 流式测试">&#9654; SSE测试</button>';
+        html += '<button class="ca-btn" onclick="showEditForm(' + m.id + ')" title="编辑">&#9998;</button>';
+        if (m.is_default) {
+            html += '<button class="ca-btn" disabled style="opacity:0.3;">&#9733; 默认</button>';
+        } else {
+            html += '<button class="ca-btn" onclick="setDefault(' + m.id + ')" title="设为默认模型">&#9734; 默认</button>';
+        }
+        html += '<button class="ca-btn" onclick="toggleStatus(' + m.id + ')">' + (m.status == 1 ? '&#9724;' : '&#9723;') + '</button>';
+        html += '<button class="ca-btn danger" onclick="deleteModel(' + m.id + ')">&#10005;</button>';
+        html += '</div>';
+
+        html += '</div>'; // model-card
+    }
+    grid.innerHTML = html;
+    updateStats();
+}
+
+// ========== 统计条 ==========
+function updateStats() {
+    var total = modelsData.length;
+    var active = modelsData.filter(function(m) { return m.status == 1; }).length;
+    var tokens = 0;
+    var reqs = 0;
+    modelsData.forEach(function(m) {
+        tokens += (parseInt(m.total_prompt_tokens) || 0) + (parseInt(m.total_completion_tokens) || 0);
+        reqs += (parseInt(m.request_count) || 0);
+    });
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statActive').textContent = active;
+    document.getElementById('statTokens').textContent = formatNum(tokens);
+    document.getElementById('statRequests').textContent = formatNum(reqs);
+}
+
+function refreshStats() {
+    layui.$.get('/admin/model-engine/stats?_=' + Date.now(), function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (r.success && r.models) {
+            r.models.forEach(function(sm) {
+                for (var i = 0; i < modelsData.length; i++) {
+                    if (modelsData[i].id === sm.id) {
+                        modelsData[i].total_prompt_tokens = sm.total_prompt_tokens;
+                        modelsData[i].total_completion_tokens = sm.total_completion_tokens;
+                        modelsData[i].request_count = sm.request_count;
+                        break;
+                    }
+                }
+            });
+            render();
+            layer.msg('统计数据已刷新', {icon: 1, time: 1500});
+        }
+    });
+}
+
+// ========== 弹窗表单 ==========
+function buildForm(title, model) {
+    model = model || {};
+    var html = '<div class="form-dark">';
+    html += '<h3 style="margin-bottom:20px;font-size:17px;font-weight:700;color:' + (model.id ? 'var' : 'var') + '(text-primary)">' + title + '</h3>';
+    if (model.id) html += '<input type="hidden" id="fd-id" value="' + model.id + '">';
+
+    html += '<div class="fd-group"><label class="fd-label">模型名称 *</label>';
+    html += '<input class="fd-input" id="fd-name" value="' + escapeAttr(model.name || '') + '" placeholder="如：GPT-4o、DeepSeek-V3"></div>';
+
+    html += '<div class="fd-row">';
+    html += '<div class="fd-group"><label class="fd-label">提供商</label>';
+    html += '<select class="fd-select" id="fd-provider">';
+    ['openai','azure','deepseek','moonshot','zhipu','qwen','custom'].forEach(function(p) {
+        var sel = (model.provider || 'openai') === p ? ' selected' : '';
+        html += '<option value="' + p + '"' + sel + '>' + p + '</option>';
+    });
+    html += '</select></div>';
+    html += '<div class="fd-group"><label class="fd-label">模型标识 *</label>';
+    html += '<input class="fd-input" id="fd-model-name" value="' + escapeAttr(model.model_name || '') + '" placeholder="如：gpt-4o"></div>';
+    html += '</div>';
+
+    html += '<div class="fd-group"><label class="fd-label">API Base URL *</label>';
+    html += '<input class="fd-input" id="fd-api-base" value="' + escapeAttr(model.api_base || '') + '" placeholder="如：https://api.openai.com/v1"></div>';
+
+    html += '<div class="fd-group"><label class="fd-label">API Key *</label>';
+    html += '<input class="fd-input" id="fd-api-key" value="' + (model.api_key_masked || '') + '" placeholder="sk-..." type="password"></div>';
+
+    html += '<div class="fd-row">';
+    html += '<div class="fd-group"><label class="fd-label">Max Tokens</label>';
+    html += '<input class="fd-input" id="fd-max-tokens" type="number" value="' + (model.max_tokens || 4096) + '" min="1" max="128000"></div>';
+    html += '<div class="fd-group"><label class="fd-label">Temperature</label>';
+    html += '<input class="fd-input" id="fd-temperature" type="number" value="' + (model.temperature || 0.7) + '" min="0" max="2" step="0.1"></div>';
+    html += '</div>';
+
+    html += '<div class="fd-group"><label class="fd-label">描述</label>';
+    html += '<textarea class="fd-textarea" id="fd-description" placeholder="模型用途描述...">' + escapeHtml(model.description || '') + '</textarea></div>';
+
+    html += '<div class="fd-actions">';
+    html += '<button class="btn-cancel" onclick="layer.closeAll()">取消</button>';
+    html += '<button class="btn-save" onclick="submitForm()">保存</button>';
+    html += '</div></div>';
+    return html;
+}
+
+function showCreateForm() {
+    layer.open({
+        type: 1,
+        title: '',
+        area: ['600px', '620px'],
+        shadeClose: false,
+        skin: 'layui-layer-dialog',
+        content: buildForm('接入新模型'),
+        success: function() {
+            // 美化layer弹窗背景
+            setTimeout(function() {
+                var layuiLayer = document.querySelector('.layui-layer-dialog');
+                if (layuiLayer) {
+                    layuiLayer.style.background = '#ffffff';
+                    layuiLayer.style.border = '1px solid #e2e8f0';
+                    layuiLayer.style.borderRadius = '16px';
+                    layuiLayer.style.boxShadow = '0 24px 64px rgba(0,0,0,0.12)';
+                }
+                var titleEl = document.querySelector('.layui-layer-title');
+                if (titleEl) {
+                    titleEl.style.background = '#ffffff';
+                    titleEl.style.borderBottom = '1px solid #e2e8f0';
+                    titleEl.style.color = '#1e293b';
+                }
+            }, 50);
+        }
+    });
+}
+
+function showEditForm(id) {
+    var m = null;
+    for (var i = 0; i < modelsData.length; i++) {
+        if (modelsData[i].id == id) { m = modelsData[i]; break; }
+    }
+    if (!m) return;
+    layer.open({
+        type: 1, title: '', area: ['600px', '620px'], shadeClose: false,
+        content: buildForm('编辑模型 · ' + m.name, m),
+        success: function() {
+            setTimeout(function() {
+                var layuiLayer = document.querySelector('.layui-layer-dialog');
+                if (layuiLayer) { layuiLayer.style.background = '#ffffff'; layuiLayer.style.border = '1px solid #e2e8f0'; layuiLayer.style.borderRadius = '16px'; }
+            }, 50);
+        }
+    });
+}
+
+function submitForm() {
+    var id = document.getElementById('fd-id') ? document.getElementById('fd-id').value : '';
+    var name = document.getElementById('fd-name').value.trim();
+    var provider = document.getElementById('fd-provider').value;
+    var apiBase = document.getElementById('fd-api-base').value.trim();
+    var apiKey = document.getElementById('fd-api-key').value.trim();
+    var modelName = document.getElementById('fd-model-name').value.trim();
+    var maxTokens = document.getElementById('fd-max-tokens').value;
+    var temperature = document.getElementById('fd-temperature').value;
+    var desc = document.getElementById('fd-description').value.trim();
+
+    if (!name || !apiBase || !apiKey || !modelName) {
+        layer.msg('请填写所有必填项', {icon: 2}); return;
+    }
+
+    var action = id ? 'update' : 'create';
+    var data = {
+        action: action, id: id, name: name, provider: provider,
+        api_base: apiBase, api_key: apiKey, model_name: modelName,
+        max_tokens: maxTokens, temperature: temperature,
+        description: desc, _xsrf: xsrfToken
+    };
+
+    var loadIdx = layer.load(1);
+    layui.$.post('/admin/model-engine', layui.$.param(data), function(res) {
+        layer.close(loadIdx);
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (r.success) {
+            layer.msg(r.message, {icon: 1}, function() { location.reload(); });
+        } else {
+            layer.msg(r.message, {icon: 2});
+        }
+    });
+}
+
+// ========== 动作 ==========
+function deleteModel(id) {
+    layer.confirm('确定要删除该模型引擎吗？', {
+        icon: 3, title: '确认删除',
+        skin: 'layui-layer-dialog'
+    }, function(index) {
+        layui.$.post('/admin/model-engine', {
+            action: 'delete', id: id, _xsrf: xsrfToken
+        }, function(res) {
+            var r = typeof res === 'string' ? JSON.parse(res) : res;
+            if (r.success) {
+                layer.close(index);
+                layer.msg(r.message, {icon: 1}, function() { location.reload(); });
+            } else {
+                layer.msg(r.message, {icon: 2});
+            }
+        });
+    });
+}
+
+function toggleStatus(id) {
+    layui.$.post('/admin/model-engine', {
+        action: 'toggle_status', id: id, _xsrf: xsrfToken
+    }, function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (r.success) {
+            var card = document.getElementById('card-' + id);
+            if (card) {
+                card.classList.toggle('disabled');
+            }
+            // 更新本地数据
+            for (var i = 0; i < modelsData.length; i++) {
+                if (modelsData[i].id == id) {
+                    modelsData[i].status = modelsData[i].status == 1 ? 0 : 1;
+                    break;
+                }
+            }
+            render();
+            layer.msg(r.message, {icon: 1, time: 1500});
+        } else {
+            layer.msg(r.message, {icon: 2});
+        }
+    });
+}
+
+function setDefault(id) {
+    layui.$.post('/admin/model-engine', {
+        action: 'set_default', id: id, _xsrf: xsrfToken
+    }, function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (r.success) {
+            modelsData.forEach(function(m) { m.is_default = (m.id == id) ? 1 : 0; });
+            render();
+            layer.msg(r.message, {icon: 1, time: 1500});
+        } else {
+            layer.msg(r.message, {icon: 2});
+        }
+    });
+}
+
+// ========== SSE 流式测试控制台 ==========
+function showSSEConsole(id) {
+    var m = null;
+    for (var i = 0; i < modelsData.length; i++) {
+        if (modelsData[i].id == id) { m = modelsData[i]; break; }
+    }
+    if (!m) return;
+
+    var html = '<div style="padding:16px 20px;">';
+    html += '<div class="fd-group"><label class="fd-label" style="color:var(--text-secondary)">测试提示词</label>';
+    html += '<input class="fd-input" id="sse-prompt" value="你好，请用一句话介绍你自己。" style="width:100%;"></div>';
+    html += '<button class="btn btn-primary" onclick="startSSE(' + id + ')" style="width:100%;margin-bottom:14px;">&#9654; 开始 SSE 流式测试</button>';
+    html += '<div class="sse-console" id="sseConsole"><span style="color:#64748b;">等待测试开始...</span></div>';
+    html += '</div>';
+
+    layer.open({
+        type: 1,
+        title: 'SSE 流式测试 · ' + m.name,
+        area: ['680px', '520px'],
+        shadeClose: true,
+        content: html,
+        success: function() {
+            setTimeout(function() {
+                var lyr = document.querySelector('.layui-layer-dialog');
+                if (lyr) { lyr.style.background = '#ffffff'; lyr.style.border = '1px solid #e2e8f0'; lyr.style.borderRadius = '16px'; }
+            }, 50);
+        }
+    });
+}
+
+function startSSE(id) {
+    var prompt = document.getElementById('sse-prompt').value.trim();
+    var consoleEl = document.getElementById('sseConsole');
+    consoleEl.innerHTML = '<span class="sse-meta">[连接中...]</span><br>';
+
+    var url = '/admin/model-engine/sse?id=' + id + '&prompt=' + encodeURIComponent(prompt) + '&_xsrf=' + xsrfToken;
+    var source = new EventSource(url);
+    var fullText = '';
+
+    source.onmessage = function(event) {
+        try {
+            var data = JSON.parse(event.data);
+            if (data.error) {
+                consoleEl.innerHTML += '<span class="sse-error">[错误] ' + data.error + '</span><br>';
+                source.close();
+                return;
+            }
+            if (data.done) {
+                consoleEl.innerHTML += '<br><span class="sse-meta">[完成] 共 ' + data.total_tokens + ' tokens | 响应: ' + (data.full || '').substring(0, 100) + '...</span>';
+                source.close();
+                refreshStats();
+                return;
+            }
+            if (data.token) {
+                fullText += data.token;
+                consoleEl.innerHTML += '<span class="sse-token">' + escapeHtml(data.token) + '</span>';
+            }
+        } catch(e) {
+            consoleEl.innerHTML += event.data + '<br>';
+        }
+        consoleEl.scrollTop = consoleEl.scrollHeight;
+    };
+
+    source.onerror = function() {
+        consoleEl.innerHTML += '<br><span class="sse-meta">[连接关闭]</span>';
+        source.close();
+        refreshStats();
+    };
+}
+
+// ========== 工具函数 ==========
+function formatNum(n) {
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+    return String(n);
+}
+function escapeHtml(s) {
+    if (!s) return '';
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+function escapeAttr(s) {
+    if (!s) return '';
+    return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// ========== 初始化 ==========
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+Foresee（瞭望系统）
+├── app.py                       # Tornado 应用主入口，路由注册与服务启动
+├── handlers                     # 请求处理器层
+│   ├── __init__.py              # 包标记文件
+│   ├── auth.py                  # 认证处理器：登录校验、Cookie 签发、登出清除
+│   └── admin.py                 # 管理后台处理器：鉴权拦截、仪表盘渲染
+├── templates                    # Tornado 模板层
+│   ├── login.html               # 管理员登录页（粉色渐变背景 + 品牌卡片 + 认证表单）
+│   └── admin.html               # 管理中控页（顶部深玫红导航栏 + 2x2 卡片网格）
+├── static                       # 静态资源层
+│   └── css/
+│       └── style.css            # 全局样式表（粉玫色系 CSS 变量、响应式断点）
+├── docs                         # 项目文档
+│   ├── codingprompt.txt         # 开发提示词归档
+│   ├── constraint.md            # 工程约束与开发规约
+│   ├── progress.md              # 研发迭代纪实
+│   ├── project_tree_base.txt    # 核心目录骨架
+│   ├── project_tree_full.txt    # 完整文件树（当前文件）
+│   ├── requirement.md           # 交付需求核对清单
+│   ├── role.md                  # 角色定义与权限矩阵
+│   ├── template.md              # 前端模板架构说明
+│   └── test_case.md             # 验收测试手册
+└── __pycache__/                 # Python 字节码缓存（交付时排除）

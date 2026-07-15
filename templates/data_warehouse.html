@@ -1,0 +1,695 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瞭望系统 · 数据仓库</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/css/layui.css">
+    <script src="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/layui.js"></script>
+    <style>
+        body { margin: 0; padding: 0; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #f0f2f5; }
+        .page-container { padding: 20px; max-width: 1400px; margin: 0 auto; }
+
+        /* 搜索栏 */
+        .search-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 16px;
+        }
+        .search-card .search-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .search-card .search-input {
+            flex: 1;
+            min-width: 240px;
+            height: 40px;
+            padding: 0 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .search-card .search-input:focus { border-color: #4f46e5; }
+        .search-card .sbtn {
+            height: 40px;
+            padding: 0 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .search-card .sbtn-search {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #fff;
+        }
+        .search-card .sbtn-search:hover { box-shadow: 0 4px 12px rgba(225,29,72,0.3); }
+        .search-card .sbtn-ghost {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            color: #64748b;
+        }
+        .search-card .sbtn-ghost:hover { border-color: #cbd5e1; }
+        .search-card .sbtn-danger {
+            background: #fff;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+        }
+        .search-card .sbtn-danger:hover { background: #fef2f2; }
+
+        /* 统计摘要 */
+        .stat-summary {
+            font-size: 13px;
+            color: #64748b;
+            margin-left: 8px;
+        }
+        .stat-summary strong { color: #4f46e5; }
+
+        /* 表格 */
+        .table-card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        .dw-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .dw-table thead th {
+            padding: 14px 16px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #f8fafc;
+            border-bottom: 2px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .dw-table tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13px;
+            vertical-align: middle;
+            color: #475569;
+        }
+        .dw-table tbody tr:hover { background: #fafbfc; }
+        .dw-table .dw-title {
+            max-width: 320px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #1e293b;
+            font-weight: 600;
+        }
+        .dw-table .dw-url {
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: inline-block;
+            font-size: 12px;
+            color: #1e9fff;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .dw-table .dw-summary {
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        .dw-table .dw-source {
+            padding: 2px 10px;
+            background: #fff1f2;
+            color: #4f46e5;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .dw-table .dw-keyword {
+            padding: 2px 10px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+        .dw-table .dw-time {
+            font-size: 12px;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+        .dw-table .dw-checkbox { cursor: pointer; accent-color: #4f46e5; }
+        .dw-table .dw-actions { display: flex; gap: 6px; }
+        .dw-table .dw-act-btn {
+            width: 28px; height: 28px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #64748b;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .dw-table .dw-act-btn:hover { background: #f1f5f9; }
+        .dw-table .dw-act-btn.danger:hover { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+
+        /* 空状态 */
+        .empty-row td { text-align: center; padding: 60px 0 !important; color: #94a3b8; }
+
+        /* 分页 */
+        .pagination-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            padding: 16px 20px;
+        }
+        .pagination-bar .pg-btn {
+            height: 32px;
+            padding: 0 14px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #475569;
+            transition: all 0.15s;
+            min-width: 32px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pagination-bar .pg-btn:hover { border-color: #4f46e5; color: #4f46e5; }
+        .pagination-bar .pg-btn.active { background: #4f46e5; color: #fff; border-color: #4f46e5; font-weight: 600; }
+        .pagination-bar .pg-btn:disabled { color: #cbd5e1; cursor: not-allowed; }
+        .pagination-bar .pg-info { font-size: 12px; color: #94a3b8; margin-left: 8px; }
+
+        /* 详情弹窗 */
+        .detail-content {
+            padding: 20px 24px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        .detail-content .d-field {
+            margin-bottom: 16px;
+        }
+        .detail-content .d-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .detail-content .d-value {
+            font-size: 14px;
+            color: #1e293b;
+            line-height: 1.7;
+            word-break: break-word;
+        }
+        .detail-content .d-value.title { font-size: 17px; font-weight: 700; }
+        .detail-content .d-value.url { color: #1e9fff; word-break: break-all; }
+
+        @media (max-width: 768px) {
+            .search-card .search-row { flex-direction: column; }
+            .dw-table { font-size: 11px; }
+        }
+    
+        .deep-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .deep-badge.yes { background: #dcfce7; color: #15803d; }
+        .deep-badge.no { background: #f1f5f9; color: #94a3b8; }
+        .btn-deep { padding: 4px 12px; border: none; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all .15s; }
+        .btn-deep.primary { background: #6366f1; color: #fff; }
+        .btn-deep.primary:hover { background: #4f46e5; }
+        .btn-deep.success { background: #dcfce7; color: #15803d; }
+        .btn-deep.success:hover { background: #bbf7d0; }
+        .deep-modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.4); z-index: 99999; justify-content: center; align-items: center; }
+        .deep-modal-overlay.active { display: flex; }
+        .deep-modal { background: #fff; border-radius: 16px; width: 680px; max-width: 92vw; max-height: 85vh; box-shadow: 0 25px 50px rgba(0,0,0,.25); overflow: hidden; display: flex; flex-direction: column; }
+        .deep-modal-header { padding: 18px 24px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+        .deep-modal-header h3 { font-size: 16px; font-weight: 700; color: #1e293b; margin: 0; }
+        .deep-modal-close { width: 32px; height: 32px; border: none; background: #f1f5f9; border-radius: 8px; cursor: pointer; font-size: 18px; color: #64748b; display: flex; align-items: center; justify-content: center; }
+        .deep-modal-body { padding: 20px 24px; overflow-y: auto; flex: 1; }
+        .task-status-bar { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+        .task-stat-card { padding: 14px 16px; background: #f8fafc; border-radius: 10px; text-align: center; }
+        .task-stat-card .num { font-size: 22px; font-weight: 700; color: #1e293b; }
+        .task-stat-card .label { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+        .progress-section { margin-bottom: 20px; }
+        .progress-label { display: flex; justify-content: space-between; font-size: 13px; color: #475569; margin-bottom: 6px; }
+        .progress-bar-bg { height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg,#6366f1,#a78bfa); border-radius: 4px; transition: width .5s ease; width: 0%; }
+        .step-list { margin-bottom: 16px; }
+        .step-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; margin-bottom: 4px; font-size: 13px; color: #94a3b8; }
+        .step-item.active { background: #eef2ff; color: #4338ca; font-weight: 600; }
+        .step-item.done { color: #15803d; }
+        .log-section { background: #1e293b; border-radius: 10px; padding: 16px; max-height: 240px; overflow-y: auto; font-family: Consolas,monospace; }
+        .log-section .log-entry { padding: 3px 0; font-size: 12px; color: #94a3b8; line-height: 1.6; }
+        .log-section .log-entry .log-time { color: #64748b; margin-right: 8px; }
+        .log-section .log-entry .log-msg { color: #e2e8f0; }
+        .log-section .log-entry .log-msg.success { color: #4ade80; }
+        .log-section .log-entry .log-msg.error { color: #f87171; }
+        .deep-data-content { padding: 16px; background: #f8fafc; border-radius: 10px; line-height: 1.8; font-size: 14px; color: #334155; max-height: 50vh; overflow-y: auto; white-space: pre-wrap; }
+        .deep-data-content h4 { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0 0 12px; }
+        .deep-data-meta { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; font-size: 12px; color: #64748b; }
+        .deep-data-meta span { padding: 4px 12px; background: #fff; border-radius: 6px; }
+        .batch-action-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        .sbtn-deep-batch { height: 36px; padding: 0 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; background: linear-gradient(135deg,#6366f1,#8b5cf6); color: #fff; }
+        .sbtn-deep-batch:hover { box-shadow: 0 4px 12px rgba(99,102,241,.35); }
+        .sbtn-deep-batch:disabled { opacity: .4; cursor: not-allowed; }
+
+    </style>
+</head>
+<body>
+<div class="page-container">
+
+    <!-- 搜索 + 操作区 -->
+    <div class="search-card">
+        <form class="search-row" onsubmit="doSearch(event)">
+            <input type="text" class="search-input" name="keyword" id="searchKeyword"
+                   value="{{ keyword }}" placeholder="搜索标题、来源、关键词...">
+            <button type="submit" class="sbtn sbtn-search">
+                <i class="layui-icon layui-icon-search"></i> 检索
+            </button>
+            <button type="button" class="sbtn sbtn-ghost" onclick="resetSearch()">
+                <i class="layui-icon layui-icon-refresh"></i> 重置
+            </button>
+            <button type="button" class="sbtn sbtn-danger" id="batchDeleteBtn" onclick="batchDelete()" disabled>
+                <i class="layui-icon layui-icon-delete"></i> 批量删除
+            </button>
+        </form>
+        <div class="batch-action-row">
+            <button type="button" class="sbtn-deep-batch" id="batchDeepBtn" onclick="batchDeepCollect()" disabled>
+                批量深度采集
+            </button>
+            <span id="batchDeepInfo" style="font-size:12px;color:#94a3b8;"></span>
+        </div>
+        <div class="stat-summary" style="margin-top:10px;">
+            共 <strong>{{ total }}</strong> 条数据 · 第 <strong>{{ page }}</strong>/<strong>{{ total_pages }}</strong> 页
+        </div>
+    </div>
+
+    <!-- 数据表格 -->
+    <div class="table-card">
+        <table class="dw-table">
+            <thead>
+                <tr>
+                    <th width="40">
+                        <input type="checkbox" class="dw-checkbox" id="selectAll" onclick="toggleSelectAll(this)"
+                               title="全选/取消全选">
+                    </th>
+                    <th width="280">标题</th>
+                    <th width="90">来源</th>
+                    <th width="90">采集关键词</th>
+                    <th width="220">摘要</th>
+                    <th width="80">深度状态</th>
+                    <th width="130">原文链接</th>
+                    <th width="130">入库时间</th>
+                    <th width="70">操作</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                {% for r in records %}
+                <tr data-id="{{ r['id'] }}">
+                    <td>
+                        <input type="checkbox" class="dw-checkbox item-check" value="{{ r['id'] }}"
+                               onclick="updateBatchBtn()">
+                    </td>
+                    <td>
+                        <span class="dw-title" title="{{ r['title'] }}">{{ r['title'] }}</span>
+                    </td>
+                    <td>
+                        {% if r['source_name'] %}
+                        <span class="dw-source">{{ r['source_name'] }}</span>
+                        {% else %}-{% end %}
+                    </td>
+                    <td>
+                        {% if r['keyword'] %}
+                        <span class="dw-keyword">{{ r['keyword'] }}</span>
+                        {% else %}-{% end %}
+                    </td>
+                    <td>
+                        <span class="dw-summary" title="{{ r['summary'] or '' }}">{{ r['summary'] or '-' }}</span>
+                    </td>
+                    <td>
+                        {% if r.get('deep_collected') == 1 %}
+                        <span class="deep-badge yes">已采集</span>
+                        {% else %}
+                        <span class="deep-badge no">已采集</span>
+                        {% end %}
+                    </td>
+                    <td>
+                        {% if r['url'] %}
+                        <a href="{{ r['url'] }}" target="_blank" class="dw-url" title="{{ r['url'] }}">
+                            {{ r['url'][:40] }}{% if len(r['url'] or '') > 40 %}...{% end %}
+                        </a>
+                        {% else %}-{% end %}
+                    </td>
+                    <td><span class="dw-time">{{ r['created_at'] }}</span></td>
+                    <td>
+                        <div class="dw-actions">
+                            <button class="dw-act-btn" onclick="showDetail({{ r['id'] }})" title="查看详情">
+                                <i class="layui-icon layui-icon-about"></i>
+                            </button>
+                            <button class="dw-act-btn danger" onclick="deleteRecord({{ r['id'] }})" title="删除">
+                                <i class="layui-icon layui-icon-close"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% end %}
+                {% if not records %}
+                <tr class="empty-row">
+                    <td colspan="9">
+                        <i class="layui-icon layui-icon-about" style="font-size:32px;display:block;margin-bottom:8px;"></i>
+                        暂无数据 · 请在瞭望采集中选择新闻存入数据仓库
+                    </td>
+                </tr>
+                {% end %}
+            </tbody>
+        </table>
+
+        <!-- 分页 -->
+        {% if total_pages > 1 %}
+        <div class="pagination-bar">
+            {% if page > 1 %}
+            <a href="?page={{ page - 1 }}&keyword={{ keyword }}" class="pg-btn">‹ 上一页</a>
+            {% else %}
+            <span class="pg-btn" disabled>‹ 上一页</span>
+            {% end %}
+
+            {% for p in range(1, total_pages + 1) %}
+                {% if p == page %}
+                <span class="pg-btn active">{{ p }}</span>
+                {% else %}
+                <a href="?page={{ p }}&keyword={{ keyword }}" class="pg-btn">{{ p }}</a>
+                {% end %}
+            {% end %}
+
+            {% if page < total_pages %}
+            <a href="?page={{ page + 1 }}&keyword={{ keyword }}" class="pg-btn">下一页 ›</a>
+            {% else %}
+            <span class="pg-btn" disabled>下一页 ›</span>
+            {% end %}
+            <span class="pg-info">共 {{ total }} 条</span>
+        </div>
+        {% end %}
+    </div>
+
+</div>
+
+<script>
+var xsrfToken = "{{ xsrf_token }}";
+
+function doSearch(e) {
+    e.preventDefault();
+    var kw = document.getElementById('searchKeyword').value.trim();
+    window.location.href = '?page=1&keyword=' + encodeURIComponent(kw);
+}
+
+function resetSearch() {
+    window.location.href = '?page=1';
+}
+
+function toggleSelectAll(cb) {
+    var checks = document.querySelectorAll('.item-check');
+    checks.forEach(function(c) { c.checked = cb.checked; });
+    updateBatchBtn();
+}
+
+function updateBatchBtn() {
+    var checks = document.querySelectorAll('.item-check:checked');
+    var btn = document.getElementById('batchDeleteBtn');
+    btn.disabled = (checks.length === 0);
+    if (checks.length > 0) {
+        btn.textContent = '\u2716 批量删除(' + checks.length + ')';
+    } else {
+        btn.textContent = '\u2716 批量删除';
+    }
+}
+
+function batchDelete() {
+    var checks = document.querySelectorAll('.item-check:checked');
+    var ids = [];
+    checks.forEach(function(c) { ids.push(parseInt(c.value)); });
+
+    if (ids.length === 0) {
+        layer.msg('请先选择要删除的数据', {icon: 2});
+        return;
+    }
+
+    layer.confirm('确定要删除选中的 ' + ids.length + ' 条记录吗？此操作不可恢复。',
+        {icon: 3, title: '确认删除'},
+        function(index) {
+            layer.close(index);
+            layui.$.post('/admin/data-warehouse', {
+                action: 'batch_delete',
+                ids: JSON.stringify(ids),
+                _xsrf: xsrfToken
+            }, function(res) {
+                var r = typeof res === 'string' ? JSON.parse(res) : res;
+                if (r.success) {
+                    layer.msg(r.message, {icon: 1}, function() { location.reload(); });
+                } else {
+                    layer.msg(r.message, {icon: 2});
+                }
+            });
+        }
+    );
+}
+
+function showDetail(id) {
+    layui.$.get('/admin/data-warehouse/detail?id=' + id, function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (!r.success) { layer.msg(r.message, {icon: 2}); return; }
+
+        var m = r.record;
+        var html = '<div class="detail-content">';
+        html += '<div class="d-field"><div class="d-label">标题</div><div class="d-value title">' + escapeHtml(m.title || '-') + '</div></div>';
+        html += '<div class="d-field"><div class="d-label">原文链接</div><div class="d-value url"><a href="' + (m.url || '#') + '" target="_blank">' + escapeHtml(m.url || '-') + '</a></div></div>';
+        html += '<div class="d-field"><div class="d-label">摘要</div><div class="d-value">' + escapeHtml(m.summary || '-') + '</div></div>';
+        html += '<div class="d-field"><div class="d-label">来源</div><div class="d-value">' + escapeHtml(m.source_name || '-') + '</div></div>';
+        html += '<div class="d-field"><div class="d-label">采集关键词</div><div class="d-value">' + escapeHtml(m.keyword || '-') + '</div></div>';
+        html += '<div class="d-field"><div class="d-label">入库时间</div><div class="d-value">' + escapeHtml(m.created_at || '-') + '</div></div>';
+        html += '</div>';
+
+        layer.open({
+            type: 1,
+            title: '数据详情',
+            area: ['680px', '520px'],
+            content: html
+        });
+    });
+}
+
+function deleteRecord(id) {
+    layer.confirm('确定要删除这条记录吗？', {icon: 3, title: '确认删除'}, function(index) {
+        layer.close(index);
+        layui.$.post('/admin/data-warehouse', {
+            action: 'delete',
+            id: id,
+            _xsrf: xsrfToken
+        }, function(res) {
+            var r = typeof res === 'string' ? JSON.parse(res) : res;
+            if (r.success) {
+                layer.msg(r.message, {icon: 1}, function() { location.reload(); });
+            } else {
+                layer.msg(r.message, {icon: 2});
+            }
+        });
+    });
+}
+
+function escapeHtml(s) {
+    if (!s) return '';
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+</script>
+
+<!-- 深度采集进度弹窗 -->
+<div class="deep-modal-overlay" id="deepModalOverlay">
+    <div class="deep-modal">
+        <div class="deep-modal-header">
+            <h3 id="deepModalTitle">深度采集</h3>
+            <button class="deep-modal-close" onclick="closeDeepModal()">X</button>
+        </div>
+        <div class="deep-modal-body" id="deepModalBody">
+            <div class="task-status-bar">
+                <div class="task-stat-card"><div class="num" id="taskProgress">0%</div><div class="label">进度</div></div>
+                <div class="task-stat-card"><div class="num" id="taskStatus">-</div><div class="label">状态</div></div>
+                <div class="task-stat-card"><div class="num" id="taskEmployee">-</div><div class="label">执行员工</div></div>
+                <div class="task-stat-card"><div class="num" id="taskStep">-</div><div class="label">当前步骤</div></div>
+            </div>
+            <div class="progress-section">
+                <div class="progress-label"><span>采集进度</span><span class="pct" id="progressPct">0%</span></div>
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+            </div>
+            <div class="step-list" id="stepList">
+                <div class="step-item" data-step="1"><span class="step-icon pending">1</span><span>抓取网页HTML</span></div>
+                <div class="step-item" data-step="2"><span class="step-icon pending">2</span><span>内容提取与分析</span></div>
+                <div class="step-item" data-step="3"><span class="step-icon pending">3</span><span>保存结果到数据库</span></div>
+            </div>
+            <div style="margin-bottom:6px;font-size:12px;color:#64748b;font-weight:600;">执行日志</div>
+            <div class="log-section" id="logSection"><div class="log-entry"><span class="log-time">-</span><span class="log-msg">等待任务开始...</span></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- 深度采集详情弹窗 -->
+<div class="deep-modal-overlay" id="deepDetailOverlay">
+    <div class="deep-modal">
+        <div class="deep-modal-header"><h3>深度采集详情</h3><button class="deep-modal-close" onclick="closeDeepDetail()">X</button></div>
+        <div class="deep-modal-body" id="deepDetailBody">
+            <div style="text-align:center;padding:40px;color:#94a3b8;">加载中...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+var xsrfToken = "{{ xsrf_token }}";
+var pollTimer = null;
+var currentWarehouseId = null;
+
+function updateBatchBtn() {
+    var checks = document.querySelectorAll('.item-check:checked');
+    var delBtn = document.getElementById('batchDeleteBtn');
+    var deepBtn = document.getElementById('batchDeepBtn');
+    var info = document.getElementById('batchDeepInfo');
+    delBtn.disabled = (checks.length === 0);
+    deepBtn.disabled = (checks.length === 0);
+    if (checks.length > 0) {
+        delBtn.innerHTML = '<i class="layui-icon layui-icon-delete"></i> \u6279\u91cf\u5220\u9664(' + checks.length + ')';
+        deepBtn.textContent = '\u6279\u91cf\u6df1\u5ea6\u91c7\u96c6(' + checks.length + ')';
+        info.textContent = '\u9009\u4e2d\u7684\u8bb0\u5f55\u5c06\u9010\u4e00\u542f\u52a8\u6df1\u5ea6\u91c7\u96c6';
+    } else {
+        delBtn.innerHTML = '<i class="layui-icon layui-icon-delete"></i> \u6279\u91cf\u5220\u9664';
+        deepBtn.textContent = '\u6279\u91cf\u6df1\u5ea6\u91c7\u96c6';
+        info.textContent = '';
+    }
+}
+
+function startDeepCollect(id) {
+    currentWarehouseId = id;
+    document.getElementById('deepModalOverlay').classList.add('active');
+    document.getElementById('deepModalTitle').textContent = '\u6df1\u5ea6\u91c7\u96c6\u4efb\u52a1';
+    resetTaskUI();
+    layui.$.post('/admin/data-warehouse', { action: 'deep_collect', id: id, _xsrf: xsrfToken }, function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (r.success) { addLog('info', '\u6df1\u5ea6\u91c7\u96c6\u4efb\u52a1\u5df2\u542f\u52a8'); startPolling(r.task_id, r.warehouse_id); }
+        else { addLog('error', '\u542f\u52a8\u5931\u8d25: ' + r.message); setTaskStatus('failed'); }
+    });
+}
+
+function batchDeepCollect() {
+    var checks = document.querySelectorAll('.item-check:checked');
+    var ids = []; checks.forEach(function(c) { ids.push(parseInt(c.value)); });
+    if (ids.length === 0) { layer.msg('\u8bf7\u5148\u9009\u62e9\u6570\u636e', {icon: 2}); return; }
+    document.getElementById('deepModalOverlay').classList.add('active');
+    document.getElementById('deepModalTitle').textContent = '\u6279\u91cf\u6df1\u5ea6\u91c7\u96c6(' + ids.length + '\u6761)';
+    resetTaskUI();
+    var msg = '\u6b63\u5728\u542f\u52a8 ' + ids.length + ' \u4e2a\u6df1\u5ea6\u91c7\u96c6\u4efb\u52a1...';
+    addLog('info', msg);
+    layui.$.post('/admin/data-warehouse', { action: 'deep_collect_batch', ids: JSON.stringify(ids), _xsrf: xsrfToken }, function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (r.success) { addLog('success', r.message);
+            if (r.tasks && r.tasks.length > 0) { startPolling(r.tasks[0].task_id, r.tasks[0].warehouse_id); } }
+        else { addLog('error', '\u542f\u52a8\u5931\u8d25: ' + r.message); }
+    });
+}
+
+function viewDeepDetail(id) {
+    document.getElementById('deepDetailOverlay').classList.add('active');
+    var body = document.getElementById('deepDetailBody');
+    body.innerHTML = '<div style="text-align:center;padding:40px;color:#94a3b8;">\u52a0\u8f7d\u4e2d...</div>';
+    layui.$.post('/admin/data-warehouse', { action: 'get_deep_detail', warehouse_id: id, _xsrf: xsrfToken }, function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (r.success && r.data) {
+            var d = r.data;
+            var html = '<div class="deep-data-meta">';
+            html += '<span><strong>\u4f5c\u8005:</strong> ' + (d.author || '\u672a\u77e5') + '</span>';
+            html += '<span><strong>\u53d1\u5e03\u65f6\u95f4:</strong> ' + (d.publish_time || '\u672a\u77e5') + '</span>';
+            html += '<span><strong>\u91c7\u96c6\u65f6\u95f4:</strong> ' + (d.completed_at || d.created_at || '\u672a\u77e5') + '</span>';
+            html += '<span><strong>\u4efb\u52a1\u72b6\u6001:</strong> ' + (d.task_status || '\u672a\u77e5') + '</span>';
+            if (d.result_summary) { html += '<span><strong>\u7ed3\u679c:</strong> ' + d.result_summary + '</span>'; }
+            html += '</div><div class="deep-data-content"><h4>' + (d.title || '') + '</h4>';
+            html += (d.content || '\u6682\u65e0\u6b63\u6587\u5185\u5bb9') + '</div>';
+            body.innerHTML = html;
+        } else { body.innerHTML = '<div style="text-align:center;padding:40px;color:#94a3b8;">\u6682\u65e0\u6df1\u5ea6\u91c7\u96c6\u6570\u636e</div>'; }
+    });
+}
+
+function closeDeepModal() { document.getElementById('deepModalOverlay').classList.remove('active'); if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+function closeDeepDetail() { document.getElementById('deepDetailOverlay').classList.remove('active'); }
+
+function resetTaskUI() {
+    ['taskProgress','taskStatus','taskEmployee','taskStep'].forEach(function(id) { document.getElementById(id).textContent = id==='taskProgress'?'0%':id==='taskStatus'?'\u8fd0\u884c\u4e2d':id==='taskEmployee'?'\u91c7\u96c6\u4e13\u5458':'\u521d\u59cb\u5316'; });
+    document.getElementById('progressPct').textContent = '0%';
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('logSection').innerHTML = '';
+    document.querySelectorAll('#stepList .step-item').forEach(function(s) { s.className = 'step-item'; s.querySelector('.step-icon').className = 'step-icon pending'; });
+}
+
+function setTaskProgress(pct) { document.getElementById('taskProgress').textContent = pct + '%'; document.getElementById('progressPct').textContent = pct + '%'; document.getElementById('progressFill').style.width = pct + '%'; }
+function setTaskStatus(s) { var el = document.getElementById('taskStatus'); el.textContent = s; el.style.color = s==='completed'?'#15803d':s==='failed'?'#dc2626':'#6366f1'; }
+
+function addLog(type, msg) {
+    var ls = document.getElementById('logSection');
+    var now = new Date(); var ts = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0');
+    var cls = 'log-msg'; if (type==='success') cls+=' success'; if (type==='error') cls+=' error';
+    var el = document.createElement('div'); el.className = 'log-entry';
+    el.innerHTML = '<span class="log-time">['+ts+']</span><span class="'+cls+'">'+msg+'</span>';
+    ls.appendChild(el); ls.scrollTop = ls.scrollHeight;
+}
+
+function startPolling(taskId, warehouseId) {
+    if (pollTimer) { clearInterval(pollTimer); }
+    pollTimer = setInterval(function() {
+        layui.$.post('/admin/data-warehouse', { action: 'get_deep_task', task_id: taskId, warehouse_id: warehouseId, _xsrf: xsrfToken }, function(res) {
+            var r = typeof res === 'string' ? JSON.parse(res) : res;
+            if (r.success && r.task) {
+                var t = r.task; setTaskProgress(t.progress || 0);
+                document.getElementById('taskEmployee').textContent = t.employee_name || '\u91c7\u96c6\u4e13\u5458';
+                document.getElementById('taskStep').textContent = t.current_step || '-';
+                setTaskStatus(t.status);
+                if (t.progress >= 100) { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+                if (t.status ==='failed') { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+                if (t.log && t.log.length > 0) {
+                    var ls = document.getElementById('logSection'); ls.innerHTML = '';
+                    t.log.forEach(function(e) { var em = e.msg||''; var c='log-msg'; if(em.indexOf('\u5b8c\u6210')>=0||em.indexOf('\u2705')>=0) c+=' success'; if(em.indexOf('\u5931\u8d25')>=0||em.indexOf('\u274c')>=0) c+=' error';
+                        var el = document.createElement('div'); el.className='log-entry';
+                        el.innerHTML = '<span class="log-time">['+(e.time||'-')+']</span><span class="'+c+'">'+em+'</span>';
+                        ls.appendChild(el); });
+                    ls.scrollTop = ls.scrollHeight;
+                }
+                if (t.status === 'completed') { addLog('success', '✅ 深度采集已完成，请手动关闭窗口'); } if (t.status === 'failed') { addLog('error', '❌ 深度采集失败，请手动关闭窗口'); }
+            }
+        });
+    }, 1500);
+}
+
+document.getElementById('deepModalOverlay').addEventListener('click', function(e) { if (e.target === this) closeDeepModal(); });
+document.getElementById('deepDetailOverlay').addEventListener('click', function(e) { if (e.target === this) closeDeepDetail(); });
+</script>
+
+</body>
+</html>
+

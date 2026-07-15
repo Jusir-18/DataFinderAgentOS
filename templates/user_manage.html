@@ -1,0 +1,274 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瞭望系统 · 用户管理</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/css/layui.css">
+    <script src="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/layui.js"></script>
+    <style>
+        body { margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; }
+        .page-container { padding: 20px; }
+        .page-toolbar { margin-bottom: 20px; }
+        .layui-table-cell { overflow: visible !important; }
+        .status-badge { padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+        .status-active { background: #e8f5e9; color: #2e7d32; }
+        .status-inactive { background: #ffebee; color: #c62828; }
+    </style>
+</head>
+<body>
+<div class="page-container">
+    <!-- 搜索区 -->
+    <div class="layui-card page-toolbar">
+        <div class="layui-card-body">
+            <form class="layui-form" action="" lay-filter="searchForm">
+                <div class="layui-inline">
+                    <label class="layui-form-label">关键词</label>
+                    <div class="layui-input-inline">
+                        <input type="text" name="keyword" value="{{ keyword }}" placeholder="搜索用户名/昵称/手机号" class="layui-input">
+                    </div>
+                </div>
+                <div class="layui-inline">
+                    <button type="submit" class="layui-btn layui-btn-normal" lay-submit lay-filter="searchBtn">
+                        <i class="layui-icon layui-icon-search"></i> 搜索
+                    </button>
+                    <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                    <button type="button" class="layui-btn layui-btn-add" id="btnAdd">
+                        <i class="layui-icon layui-icon-addition"></i> 新增用户
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 列表区 -->
+    <div class="layui-card">
+        <div class="layui-card-body">
+            <table class="layui-table" lay-skin="nob">
+                <thead>
+                    <tr>
+                        <th width="60">ID</th>
+                        <th>用户名</th>
+                        <th>昵称</th>
+                        <th>手机号</th>
+                        <th>邮箱</th>
+                        <th>角色</th>
+                        <th width="80">状态</th>
+                        <th width="180">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user['id'] }}</td>
+                        <td>{{ user['username'] }}</td>
+                        <td>{{ user['nickname'] or '-' }}</td>
+                        <td>{{ user['phone'] or '-' }}</td>
+                        <td>{{ user['email'] or '-' }}</td>
+                        <td>
+                            {% for role in roles %}
+                            {% if role['id'] == user['role_id'] %}
+                            {{ role['role_name'] }}
+                            {% end %}
+                            {% end %}
+                        </td>
+                        <td>
+                            {% if user['status'] == 1 %}
+                            <span class="status-badge status-active">启用</span>
+                            {% else %}
+                            <span class="status-badge status-inactive">禁用</span>
+                            {% end %}
+                        </td>
+                        <td>
+                            <button class="layui-btn layui-btn-xs" onclick="editUser({{ user['id'] }})">编辑</button>
+                            {% if not user['is_super'] %}
+                            <button class="layui-btn layui-btn-xs layui-btn-warm" onclick="toggleStatus({{ user['id'] }})">
+                                {% if user['status'] == 1 %}禁用{% else %}启用{% end %}
+                            </button>
+                            <button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteUser({{ user['id'] }})">删除</button>
+                            {% end %}
+                        </td>
+                    </tr>
+                    {% end %}
+                    {% if not users %}
+                    <tr><td colspan="8" style="text-align:center;color:#999;">暂无数据</td></tr>
+                    {% end %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 分页区 -->
+    <div id="pagination" style="text-align: center; margin-top: 20px;"></div>
+</div>
+
+<script>
+var currentPage = {{ page }};
+var totalPages = {{ total_pages }};
+var keyword = "{{ keyword }}";
+var pageSize = {{ page_size }};
+
+// 渲染分页
+function renderPagination() {
+    var html = '<div class="layui-box layui-laypage layui-laypage-default">';
+    if (currentPage > 1) {
+        html += '<a href="javascript:void(0)" onclick="goPage(' + (currentPage-1) + ')" class="layui-laypage-prev">上一页</a>';
+    }
+    for (var i = 1; i <= totalPages; i++) {
+        if (i === currentPage) {
+            html += '<a href="javascript:void(0)" class="layui-laypage-curr"><em class="layui-laypage-em" style="background:#1e9fff"></em><em>' + i + '</em></a>';
+        } else {
+            html += '<a href="javascript:void(0)" onclick="goPage(' + i + ')">' + i + '</a>';
+        }
+    }
+    if (currentPage < totalPages) {
+        html += '<a href="javascript:void(0)" onclick="goPage(' + (currentPage+1) + ')" class="layui-laypage-next">下一页</a>';
+    }
+    html += '<span class="layui-laypage-count">共 ' + {{ total }} + ' 条</span>';
+    html += '</div>';
+    document.getElementById('pagination').innerHTML = html;
+}
+
+function goPage(page) {
+    window.location.href = '?page=' + page + '&keyword=' + encodeURIComponent(keyword);
+}
+
+renderPagination();
+
+// 新增用户
+document.getElementById('btnAdd').addEventListener('click', function() {
+    layer.open({
+        type: 1,
+        title: '新增用户',
+        area: ['500px', '450px'],
+        content: '<div style="padding:20px">' +
+            '<form class="layui-form" lay-filter="newUserForm">' +
+            '<div class="layui-form-item"><label class="layui-form-label">用户名</label>' +
+            '<div class="layui-input-block"><input type="text" name="username" required lay-verify="required" class="layui-input"></div></div>' +
+            '<div class="layui-form-item"><label class="layui-form-label">密码</label>' +
+            '<div class="layui-input-block"><input type="password" name="password" required lay-verify="required" class="layui-input"></div></div>' +
+            '<div class="layui-form-item"><label class="layui-form-label">昵称</label>' +
+            '<div class="layui-input-block"><input type="text" name="nickname" class="layui-input"></div></div>' +
+            '<div class="layui-form-item"><label class="layui-form-label">手机号</label>' +
+            '<div class="layui-input-block"><input type="text" name="phone" class="layui-input"></div></div>' +
+            '<div class="layui-form-item"><label class="layui-form-label">邮箱</label>' +
+            '<div class="layui-input-block"><input type="text" name="email" class="layui-input"></div></div>' +
+            '<div class="layui-form-item"><label class="layui-form-label">角色</label>' +
+            '<div class="layui-input-block"><select name="role_id">' +
+            '{% for role in roles %}<option value="{{ role["id"] }}">{{ role["role_name"] }}</option>{% end %}' +
+            '</select></div></div>' +
+            '<div class="layui-form-item"><div class="layui-input-block">' +
+            '<button class="layui-btn" lay-submit lay-filter="submitNew">保存</button>' +
+            '<button type="button" class="layui-btn layui-btn-primary" onclick="layer.closeAll()">取消</button>' +
+            '</div></div></form></div>',
+        success: function(layero, index) {
+            layui.form.render();
+            layui.form.on('submit(submitNew)', function(data) {
+                var field = data.field;
+                field.action = 'create';
+                layui.$.post('/admin/user', layui.$param(field), function(res) {
+                    var result = typeof res === 'string' ? JSON.parse(res) : res;
+                    if (result.success) {
+                        layer.msg(result.message, {icon: 1}, function() {
+                            layer.closeAll();
+                            location.reload();
+                        });
+                    } else {
+                        layer.msg(result.message, {icon: 2});
+                    }
+                });
+                return false;
+            });
+        }
+    });
+});
+
+// 编辑用户
+function editUser(id) {
+    layui.$.get('/admin/user/detail?id=' + id, function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (result.success) {
+            var user = result.user;
+            layer.open({
+                type: 1,
+                title: '编辑用户',
+                area: ['500px', '450px'],
+                content: '<div style="padding:20px">' +
+                    '<form class="layui-form" lay-filter="editUserForm">' +
+                    '<input type="hidden" name="id" value="' + user.id + '">' +
+                    '<div class="layui-form-item"><label class="layui-form-label">用户名</label>' +
+                    '<div class="layui-input-block"><input type="text" value="' + user.username + '" disabled class="layui-input"></div></div>' +
+                    '<div class="layui-form-item"><label class="layui-form-label">昵称</label>' +
+                    '<div class="layui-input-block"><input type="text" name="nickname" value="' + (user.nickname||'') + '" class="layui-input"></div></div>' +
+                    '<div class="layui-form-item"><label class="layui-form-label">手机号</label>' +
+                    '<div class="layui-input-block"><input type="text" name="phone" value="' + (user.phone||'') + '" class="layui-input"></div></div>' +
+                    '<div class="layui-form-item"><label class="layui-form-label">邮箱</label>' +
+                    '<div class="layui-input-block"><input type="text" name="email" value="' + (user.email||'') + '" class="layui-input"></div></div>' +
+                    '<div class="layui-form-item"><label class="layui-form-label">角色</label>' +
+                    '<div class="layui-input-block"><select name="role_id">' +
+                    '{% for role in roles %}<option value="{{ role["id"] }}"{% if role["id"] == user["role_id"] %} selected{% end %}>{{ role["role_name"] }}</option>{% end %}' +
+                    '</select></div></div>' +
+                    '<div class="layui-form-item"><div class="layui-input-block">' +
+                    '<button class="layui-btn" lay-submit lay-filter="submitEdit">保存</button>' +
+                    '<button type="button" class="layui-btn layui-btn-primary" onclick="layer.closeAll()">取消</button>' +
+                    '</div></div></form></div>',
+                success: function(layero) {
+                    layui.form.render();
+                    layui.form.on('submit(submitEdit)', function(data) {
+                        data.field.action = 'update';
+                        layui.$.post('/admin/user', layui.$param(data.field), function(res) {
+                            var result = typeof res === 'string' ? JSON.parse(res) : res;
+                            if (result.success) {
+                                layer.msg(result.message, {icon: 1}, function() {
+                                    layer.closeAll();
+                                    location.reload();
+                                });
+                            } else {
+                                layer.msg(result.message, {icon: 2});
+                            }
+                        });
+                        return false;
+                    });
+                }
+            });
+        }
+    });
+}
+
+// 删除用户
+function deleteUser(id) {
+    layer.confirm('确定要删除该用户吗？', {icon: 3, title:'提示'}, function(index) {
+        layui.$.post('/admin/user', {action: 'delete', id: id}, function(res) {
+            var result = typeof res === 'string' ? JSON.parse(res) : res;
+            if (result.success) {
+                layer.msg(result.message, {icon: 1}, function() {
+                    layer.close(index);
+                    location.reload();
+                });
+            } else {
+                layer.msg(result.message, {icon: 2});
+            }
+        });
+    });
+}
+
+// 切换状态
+function toggleStatus(id) {
+    layui.$.post('/admin/user', {action: 'toggle_status', id: id}, function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (result.success) {
+            layer.msg(result.message, {icon: 1}, function() { location.reload(); });
+        } else {
+            layer.msg(result.message, {icon: 2});
+        }
+    });
+}
+
+layui.use(['form'], function(){ layui.form.on('submit(searchBtn)', function(data){
+    document.querySelector('form').action = '?page=1&keyword=' + data.field.keyword;
+    window.location.href = '?page=1&keyword=' + encodeURIComponent(data.field.keyword);
+    return false;
+});});
+</script>
+</body>
+</html>

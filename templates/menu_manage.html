@@ -1,0 +1,165 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瞭望系统 · 菜单管理</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/css/layui.css">
+    <script src="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/layui.js"></script>
+    <style>
+        .page-container { padding: 20px; }
+        .menu-config { margin-bottom: 20px; }
+        .left-panel { width: 300px; float: left; height: 500px; overflow-y: auto; border: 1px solid #eee; padding: 10px; }
+        .right-panel { margin-left: 310px; }
+        .menu-preview { background: #f5f5f5; border-radius: 8px; padding: 20px; min-height: 400px; }
+        .preview-sidebar { background: #364d79; color: #fff; border-radius: 4px; padding: 10px; }
+        .preview-sidebar .sidebar-item { padding: 10px 15px; cursor: pointer; border-radius: 4px; margin-bottom: 2px; }
+        .preview-sidebar .sidebar-item:hover { background: rgba(255,255,255,0.1); }
+        .preview-sidebar .sidebar-item i { margin-right: 8px; }
+        .config-bar { margin-bottom: 15px; padding: 15px; background: #fff; border: 1px solid #eee; }
+    </style>
+</head>
+<body>
+<div class="page-container">
+    <!-- 角色选择 -->
+    <div class="layui-card menu-config">
+        <div class="layui-card-body">
+            <form class="layui-form">
+                <div class="layui-inline">
+                    <label class="layui-form-label">选择角色</label>
+                    <div class="layui-input-inline" style="width: 200px;">
+                        <select name="role_id" id="roleSelect" lay-filter="roleFilter">
+                            {% for role in roles %}
+                            <option value="{{ role['id'] }}"{% if current_role and current_role['id'] == role['id'] %} selected{% end %}>{{ role['role_name'] }}</option>
+                            {% end %}
+                        </select>
+                    </div>
+                    <button class="layui-btn layui-btn-normal" id="btnSave">
+                        <i class="layui-icon layui-icon-ok"></i> 保存菜单
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div style="clear:both;"></div>
+
+    <!-- 配置区 -->
+    <div class="layui-card">
+        <div class="layui-card-body">
+            <div class="config-bar">
+                <h4 style="margin-bottom:10px;">配置该角色的菜单</h4>
+                <p style="color:#999;font-size:12px;">勾选该角色需要显示的菜单项，保存后用户登录时将看到对应的左侧菜单</p>
+            </div>
+            
+            <div class="layui-form">
+                {% for func in all_functions %}
+                <div class="layui-form-item" style="padding: 10px 0; border-bottom: 1px solid #f0f0f0;">
+                    <label style="width: 100px; display: inline-block;">
+                        <input type="checkbox" name="menu_check" value="{{ func['id'] }}" 
+                               title="{{ func['name'] }}" 
+                               {% for menu in menus %}
+                                   {% if menu['function_id'] == func['id'] %}checked{% end %}
+                               {% end %}>
+                    </label>
+                    <i class="{{ func['icon'] }}" style="margin-right: 5px; color: #1e9fff;"></i>
+                    <span>{{ func['name'] }}</span>
+                    <span style="color:#999;font-size:12px;margin-left: 10px;">{{ func['route'] or '' }}</span>
+                </div>
+                {% end %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 预览区 -->
+    <div class="layui-card" style="margin-top: 20px;">
+        <div class="layui-card-body">
+            <h4 style="margin-bottom:15px;">菜单预览</h4>
+            <div class="menu-preview">
+                <div class="preview-sidebar" id="previewMenu">
+                    {% for menu in menus %}
+                    {% if menu['parent_id'] == 0 %}
+                    <div class="sidebar-item">
+                        <i class="{{ menu['icon'] }}"></i>{{ menu['func_name'] }}
+                    </div>
+                    {% end %}
+                    {% end %}
+                    {% if not menus %}
+                    <div style="padding:20px;text-align:center;color:#999;">请配置菜单后预览</div>
+                    {% end %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+var currentRoleId = {{ role_id }};
+
+// 角色切换
+layui.use(['form'], function(){
+    var form = layui.form;
+    form.on('select(roleFilter)', function(data){
+        currentRoleId = data.value;
+        window.location.href = '?role_id=' + data.value;
+    });
+});
+
+// 保存菜单
+document.getElementById('btnSave').addEventListener('click', function() {
+    var checkedValues = [];
+    var checks = document.querySelectorAll('input[name="menu_check"]:checked');
+    checks.forEach(function(chk) {
+        checkedValues.push(chk.value);
+    });
+    
+    layui.$.post('/admin/menu', {
+        action: 'update_menus',
+        role_id: currentRoleId,
+        function_ids: checkedValues.join(',')
+    }, function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (result.success) {
+            layer.msg(result.message, {icon: 1}, function() {
+                location.reload();
+            });
+        } else {
+            layer.msg(result.message, {icon: 2});
+        }
+    });
+});
+
+// 更新预览
+document.querySelectorAll('input[name="menu_check"]').forEach(function(chk) {
+    chk.addEventListener('change', updatePreview);
+});
+
+function updatePreview() {
+    var previewHtml = '';
+    document.querySelectorAll('input[name="menu_check"]:checked').forEach(function(chk) {
+        var title = chk.title;
+        // 简单预览，实际应该从服务器获取完整菜单结构
+    });
+    
+    layui.$.get('/admin/menu/preview?role_id=' + currentRoleId, function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (result.success && result.menu_tree) {
+            var html = '';
+            result.menu_tree.forEach(function(item) {
+                html += '<div class="sidebar-item"><i class="' + (item.icon||'') + '"></i>' + item.name + '</div>';
+                if (item.children) {
+                    item.children.forEach(function(child) {
+                        html += '<div class="sidebar-item" style="padding-left:30px;"><i class="' + (child.icon||'') + '"></i>' + child.name + '</div>';
+                    });
+                }
+            });
+            document.getElementById('previewMenu').innerHTML = html || '<div style="padding:20px;text-align:center;color:#999;">暂无菜单</div>';
+        }
+    });
+}
+
+// 初始预览
+updatePreview();
+</script>
+</body>
+</html>

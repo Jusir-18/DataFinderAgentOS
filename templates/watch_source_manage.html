@@ -1,0 +1,323 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瞭望系统 · 瞭望源管理</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/css/layui.css">
+    <script src="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/layui.js"></script>
+    <style>
+        body { margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; }
+        .page-container { padding: 20px; }
+        .page-toolbar { margin-bottom: 20px; }
+        .status-badge { padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+        .status-active { background: #e8f5e9; color: #2e7d32; }
+        .status-inactive { background: #ffebee; color: #c62828; }
+        .url-text { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+        .headers-preview { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; cursor: pointer; color: #1e9fff; }
+    </style>
+</head>
+<body>
+<div class="page-container">
+    <!-- 搜索区 -->
+    <div class="layui-card page-toolbar">
+        <div class="layui-card-body">
+            <form class="layui-form" action="" lay-filter="searchForm">
+                <div class="layui-inline">
+                    <label class="layui-form-label">关键词</label>
+                    <div class="layui-input-inline">
+                        <input type="text" name="keyword" value="{{ keyword }}" placeholder="搜索源名称/URL" class="layui-input">
+                    </div>
+                </div>
+                <div class="layui-inline">
+                    <button type="submit" class="layui-btn layui-btn-normal" lay-submit lay-filter="searchBtn">
+                        <i class="layui-icon layui-icon-search"></i> 搜索
+                    </button>
+                    <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                    <button type="button" class="layui-btn" id="btnAdd">
+                        <i class="layui-icon layui-icon-addition"></i> 新增瞭望源
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 列表区 -->
+    <div class="layui-card">
+        <div class="layui-card-body">
+            <table class="layui-table" lay-skin="nob">
+                <thead>
+                    <tr>
+                        <th width="60">ID</th>
+                        <th width="120">源名称</th>
+                        <th>URL模板</th>
+                        <th width="80">请求方式</th>
+                        <th>RequestHeaders</th>
+                        <th>描述</th>
+                        <th width="70">状态</th>
+                        <th width="200">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for src in sources %}
+                    <tr>
+                        <td>{{ src['id'] }}</td>
+                        <td>{{ src['name'] }}</td>
+                        <td><span class="url-text" title="{{ src['url'] }}">{{ src['url'] }}</span></td>
+                        <td>{{ src['method'] }}</td>
+                        <td>
+                            <span class="headers-preview" data-headers-id="{{ src['id'] }}" onclick="showHeadersFromData(this)">
+                                查看Headers
+                            </span>
+                        </td>
+                        <td>{{ src['description'] or '-' }}</td>
+                        <td>
+                            {% if src['status'] == 1 %}
+                            <span class="status-badge status-active">启用</span>
+                            {% else %}
+                            <span class="status-badge status-inactive">禁用</span>
+                            {% end %}
+                        </td>
+                        <td>
+                            <button class="layui-btn layui-btn-xs" onclick="editSource({{ src['id'] }})">编辑</button>
+                            <button class="layui-btn layui-btn-xs layui-btn-normal" onclick="testSource({{ src['id'] }})">测试</button>
+                            <button class="layui-btn layui-btn-xs layui-btn-warm" onclick="toggleStatus({{ src['id'] }})">
+                                {% if src['status'] == 1 %}禁用{% else %}启用{% end %}
+                            </button>
+                            <button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteSource({{ src['id'] }})">删除</button>
+                        </td>
+                    </tr>
+                    {% end %}
+                    {% if not sources %}
+                    <tr><td colspan="8" style="text-align:center;color:#999;">暂无数据</td></tr>
+                    {% end %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 分页区 -->
+    <div id="pagination" style="text-align: center; margin-top: 20px;"></div>
+</div>
+
+<script>
+var currentPage = {{ page }};
+var totalPages = {{ total_pages }};
+var keyword = "{{ keyword }}";
+
+function getXsrf() {
+    var m = document.cookie.match(/_xsrf=([^;]+)/);
+    return m ? m[1] : '';
+}
+
+// 存储所有源的headers数据（避免在HTML属性中嵌入JSON）
+var sourceHeadersMap = {};
+var sourcesData = {% raw sources_json %};
+for (var i = 0; i < sourcesData.length; i++) {
+    var s = sourcesData[i];
+    sourceHeadersMap[s.id] = { name: s.name, headers: s.headers };
+}
+
+function showHeadersFromData(el) {
+    var sid = el.getAttribute('data-sid') || el.parentElement.querySelector('[data-sid]');
+    var data = sourceHeadersMap[parseInt(el.getAttribute('data-headers-id'))];
+    if (!data) return;
+    var headers = {};
+    try { headers = JSON.parse(data.headers); } catch(e) {}
+    var html = '<div style="padding:10px;max-height:400px;overflow-y:auto;">';
+    html += '<h4 style="margin-bottom:10px;">' + data.name + ' - Request Headers</h4>';
+    html += '<table class="layui-table" lay-skin="nob"><thead><tr><th>Header Name</th><th>Value</th></tr></thead><tbody>';
+    for (var k in headers) {
+        html += '<tr><td style="word-break:keep-all;">' + k + '</td><td style="word-break:break-all;font-size:12px;">' + headers[k] + '</td></tr>';
+    }
+    html += '</tbody></table></div>';
+    layer.open({
+        type: 1,
+        title: 'Request Headers',
+        area: ['700px', '500px'],
+        content: html
+    });
+}
+
+function renderPagination() {
+    var html = '<div class="layui-box layui-laypage layui-laypage-default">';
+    if (currentPage > 1) {
+        html += '<a href="javascript:void(0)" onclick="goPage(' + (currentPage-1) + ')" class="layui-laypage-prev">上一页</a>';
+    }
+    for (var i = 1; i <= totalPages; i++) {
+        if (i === currentPage) {
+            html += '<a href="javascript:void(0)" class="layui-laypage-curr"><em class="layui-laypage-em" style="background:#1e9fff"></em><em>' + i + '</em></a>';
+        } else {
+            html += '<a href="javascript:void(0)" onclick="goPage(' + i + ')">' + i + '</a>';
+        }
+    }
+    if (currentPage < totalPages) {
+        html += '<a href="javascript:void(0)" onclick="goPage(' + (currentPage+1) + ')" class="layui-laypage-next">下一页</a>';
+    }
+    html += '<span class="layui-laypage-count">共 {{ total }} 条</span>';
+    html += '</div>';
+    document.getElementById('pagination').innerHTML = html;
+}
+
+function goPage(page) {
+    window.location.href = '?page=' + page + '&keyword=' + encodeURIComponent(keyword);
+}
+
+renderPagination();
+
+function showHeaders(name, headersStr) {
+    var headers = {};
+    try { headers = JSON.parse(headersStr); } catch(e) {}
+    var html = '<div style="padding:10px;max-height:400px;overflow-y:auto;">';
+    html += '<h4 style="margin-bottom:10px;">' + name + ' - Request Headers</h4>';
+    html += '<table class="layui-table" lay-skin="nob"><thead><tr><th>Header Name</th><th>Value</th></tr></thead><tbody>';
+    for (var k in headers) {
+        html += '<tr><td style="word-break:keep-all;">' + k + '</td><td style="word-break:break-all;font-size:12px;">' + headers[k] + '</td></tr>';
+    }
+    html += '</tbody></table></div>';
+    layer.open({
+        type: 1,
+        title: 'Request Headers',
+        area: ['700px', '500px'],
+        content: html
+    });
+}
+
+function buildSourceForm(title, source) {
+    source = source || {};
+    var name = source.name || '';
+    var url = source.url || '';
+    var method = source.method || 'GET';
+    var headers = source.headers || '{}';
+    var desc = source.description || '';
+    var id = source.id || '';
+
+    var html = '<div style="padding:20px">' +
+        '<form class="layui-form" lay-filter="sourceForm">' +
+        (id ? '<input type="hidden" name="id" value="' + id + '">' : '') +
+        '<div class="layui-form-item"><label class="layui-form-label">源名称</label>' +
+        '<div class="layui-input-block"><input type="text" name="name" value="' + name + '" required lay-verify="required" class="layui-input"></div></div>' +
+        '<div class="layui-form-item"><label class="layui-form-label">URL模板</label>' +
+        '<div class="layui-input-block"><input type="text" name="url" value="' + (url||'').replace(/"/g,'&quot;') + '" required lay-verify="required" class="layui-input" placeholder="支持 {keyword} {pn} 占位符"></div></div>' +
+        '<div class="layui-form-item"><label class="layui-form-label">请求方式</label>' +
+        '<div class="layui-input-block"><select name="method"><option value="GET"' + (method==='GET'?' selected':'') + '>GET</option><option value="POST"' + (method==='POST'?' selected':'') + '>POST</option></select></div></div>' +
+        '<div class="layui-form-item"><label class="layui-form-label">RequestHeaders</label>' +
+        '<div class="layui-input-block"><textarea name="headers" class="layui-textarea" style="height:120px;font-size:12px;" placeholder=\'JSON格式，如: {"User-Agent":"...","Accept":"..."}\'>' + (headers||'{}').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</textarea></div></div>' +
+        '<div class="layui-form-item"><label class="layui-form-label">描述</label>' +
+        '<div class="layui-input-block"><input type="text" name="description" value="' + (desc||'') + '" class="layui-input"></div></div>' +
+        '<div class="layui-form-item"><div class="layui-input-block">' +
+        '<button class="layui-btn" lay-submit lay-filter="submitSource">保存</button>' +
+        '<button type="button" class="layui-btn layui-btn-primary" onclick="layer.closeAll()">取消</button>' +
+        '</div></div></form></div>';
+    return html;
+}
+
+// 新增
+document.getElementById('btnAdd').addEventListener('click', function() {
+    layer.open({
+        type: 1,
+        title: '新增瞭望源',
+        area: ['650px', '520px'],
+        content: buildSourceForm('新增瞭望源'),
+        success: function(layero) {
+            layui.form.render();
+            layui.form.on('submit(submitSource)', function(data) {
+                data.field.action = 'create';
+                data.field._xsrf = getXsrf();
+                layui.$.post('/admin/watch-source', layui.$param(data.field), function(res) {
+                    var result = typeof res === 'string' ? JSON.parse(res) : res;
+                    if (result.success) {
+                        layer.msg(result.message, {icon: 1}, function() { layer.closeAll(); location.reload(); });
+                    } else {
+                        layer.msg(result.message, {icon: 2});
+                    }
+                });
+                return false;
+            });
+        }
+    });
+});
+
+// 编辑
+function editSource(id) {
+    layui.$.get('/admin/watch-source/detail?id=' + id, function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (result.success) {
+            layer.open({
+                type: 1,
+                title: '编辑瞭望源',
+                area: ['650px', '520px'],
+                content: buildSourceForm('编辑瞭望源', result.source),
+                success: function(layero) {
+                    layui.form.render();
+                    layui.form.on('submit(submitSource)', function(data) {
+                        data.field.action = 'update';
+                        data.field._xsrf = getXsrf();
+                        layui.$.post('/admin/watch-source', layui.$param(data.field), function(res) {
+                            var r = typeof res === 'string' ? JSON.parse(res) : res;
+                            if (r.success) {
+                                layer.msg(r.message, {icon: 1}, function() { layer.closeAll(); location.reload(); });
+                            } else {
+                                layer.msg(r.message, {icon: 2});
+                            }
+                        });
+                        return false;
+                    });
+                }
+            });
+        }
+    });
+}
+
+// 删除
+function deleteSource(id) {
+    layer.confirm('确定要删除该瞭望源吗？关联的采集记录也将被删除。', {icon: 3, title:'提示'}, function(index) {
+        layui.$.post('/admin/watch-source', {action: 'delete', id: id, _xsrf: getXsrf()}, function(res) {
+            var result = typeof res === 'string' ? JSON.parse(res) : res;
+            if (result.success) {
+                layer.msg(result.message, {icon: 1}, function() { layer.close(index); location.reload(); });
+            } else {
+                layer.msg(result.message, {icon: 2});
+            }
+        });
+    });
+}
+
+// 切换状态
+function toggleStatus(id) {
+    layui.$.post('/admin/watch-source', {action: 'toggle_status', id: id, _xsrf: getXsrf()}, function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (result.success) {
+            layer.msg(result.message, {icon: 1}, function() { location.reload(); });
+        } else {
+            layer.msg(result.message, {icon: 2});
+        }
+    });
+}
+
+// 测试连通性
+function testSource(id) {
+    layer.prompt({title: '输入测试关键词', formType: 0, value: '四川'}, function(keyword, index) {
+        layer.close(index);
+        var loadIdx = layer.load(1, {shade: [0.3,'#000']});
+        layui.$.post('/admin/watch-source', {action: 'test', id: id, test_keyword: keyword, _xsrf: getXsrf()}, function(res) {
+            layer.close(loadIdx);
+            var result = typeof res === 'string' ? JSON.parse(res) : res;
+            if (result.success) {
+                layer.alert(result.message + '<br><br><pre style="max-height:200px;overflow:auto;font-size:11px;background:#f5f5f5;padding:8px;">' + (result.preview||'').replace(/</g,'&lt;') + '</pre>', {title: '测试结果', area: ['600px', '400px']});
+            } else {
+                layer.msg(result.message, {icon: 2});
+            }
+        });
+    });
+}
+
+layui.use(['form'], function(){
+    layui.form.on('submit(searchBtn)', function(data){
+        window.location.href = '?page=1&keyword=' + encodeURIComponent(data.field.keyword);
+        return false;
+    });
+});
+</script>
+</body>
+</html>

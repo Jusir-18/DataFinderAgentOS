@@ -1,0 +1,300 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瞭望系统 · 功能管理</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/css/layui.css">
+    <script src="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/layui.js"></script>
+    <style>
+        .page-container { padding: 20px; }
+        .page-toolbar { margin-bottom: 20px; }
+        .status-badge { padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+        .status-active { background: #e8f5e9; color: #2e7d32; }
+        .status-inactive { background: #ffebee; color: #c62828; }
+    </style>
+</head>
+<body>
+<div class="page-container">
+    <!-- 搜索区 -->
+    <div class="layui-card page-toolbar">
+        <div class="layui-card-body">
+            <form class="layui-form" lay-filter="searchForm">
+                <div class="layui-inline">
+                    <label class="layui-form-label">关键词</label>
+                    <div class="layui-input-inline">
+                        <input type="text" name="keyword" value="{{ keyword }}" placeholder="搜索功能名称" class="layui-input">
+                    </div>
+                </div>
+                <div class="layui-inline">
+                    <button type="submit" class="layui-btn layui-btn-normal" lay-submit lay-filter="searchBtn">
+                        <i class="layui-icon layui-icon-search"></i> 搜索
+                    </button>
+                    <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                    <button type="button" class="layui-btn layui-btn-add" id="btnAddLevel1">
+                        <i class="layui-icon layui-icon-addition"></i> 新增一级功能
+                    </button>
+                    <button type="button" class="layui-btn layui-btn-add" id="btnAddLevel2">
+                        <i class="layui-icon layui-icon-addition"></i> 新增二级功能
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 列表区 -->
+    <div class="layui-card">
+        <div class="layui-card-body">
+            <table class="layui-table" lay-skin="nob">
+                <thead>
+                    <tr>
+                        <th width="60">ID</th>
+                        <th width="100">图标</th>
+                        <th>功能名称</th>
+                        <th>路由地址</th>
+                        <th width="80">层级</th>
+                        <th width="80">排序</th>
+                        <th width="80">状态</th>
+                        <th width="180">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for func in functions %}
+                    <tr>
+                        <td>{{ func['id'] }}</td>
+                        <td><i class="{{ func['icon'] }}" style="font-size:18px;"></i></td>
+                        <td>{{ func['name'] }}</td>
+                        <td style="color:#999;font-size:12px;">{{ func['route'] or '-' }}</td>
+                        <td>
+                            {% if func['parent_id'] == 0 %}
+                            <span class="layui-badge">一级</span>
+                            {% else %}
+                            <span class="layui-badge layui-bg-gray">二级</span>
+                            {% end %}
+                        </td>
+                        <td>{{ func['sort_order'] }}</td>
+                        <td>
+                            {% if func['status'] == 1 %}
+                            <span class="status-badge status-active">启用</span>
+                            {% else %}
+                            <span class="status-badge status-inactive">禁用</span>
+                            {% end %}
+                        </td>
+                        <td>
+                            <button class="layui-btn layui-btn-xs" onclick="editFunction({{ func['id'] }})">编辑</button>
+                            <button class="layui-btn layui-btn-xs layui-btn-warm" onclick="toggleStatus({{ func['id'] }})">
+                                {% if func['status'] == 1 %}禁用{% else %}启用{% end %}
+                            </button>
+                            <button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteFunction({{ func['id'] }})">删除</button>
+                        </td>
+                    </tr>
+                    {% end %}
+                    {% if not functions %}
+                    <tr><td colspan="8" style="text-align:center;color:#999;">暂无数据</td></tr>
+                    {% end %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 分页区 -->
+    <div id="pagination" style="text-align: center; margin-top: 20px;"></div>
+</div>
+
+<script>
+var currentPage = {{ page }};
+var totalPages = {{ total_pages }};
+var keyword = "{{ keyword }}";
+var pageSize = {{ page_size }};
+
+function renderPagination() {
+    var html = '<div class="layui-box layui-laypage layui-laypage-default">';
+    if (currentPage > 1) {
+        html += '<a href="javascript:void(0)" onclick="goPage(' + (currentPage-1) + ')" class="layui-laypage-prev">上一页</a>';
+    }
+    for (var i = 1; i <= totalPages; i++) {
+        if (i === currentPage) {
+            html += '<a href="javascript:void(0)" class="layui-laypage-curr"><em class="layui-laypage-em" style="background:#1e9fff"></em><em>' + i + '</em></a>';
+        } else {
+            html += '<a href="javascript:void(0)" onclick="goPage(' + i + ')">' + i + '</a>';
+        }
+    }
+    if (currentPage < totalPages) {
+        html += '<a href="javascript:void(0)" onclick="goPage(' + (currentPage+1) + ')" class="layui-laypage-next">下一页</a>';
+    }
+    html += '<span class="layui-laypage-count">共 ' + {{ total }} + ' 条</span>';
+    html += '</div>';
+    document.getElementById('pagination').innerHTML = html;
+}
+
+function goPage(page) {
+    window.location.href = '?page=' + page + '&keyword=' + encodeURIComponent(keyword);
+}
+
+renderPagination();
+
+// 新增一级功能
+document.getElementById('btnAddLevel1').addEventListener('click', function() {
+    openFunctionForm(0, null);
+});
+
+// 新增二级功能
+document.getElementById('btnAddLevel2').addEventListener('click', function() {
+    // 获取所有一级功能
+    layui.$.get('/admin/function/tree', function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (!result.success || result.tree.length === 0) {
+            layer.msg('请先创建一级功能', {icon: 2});
+            return;
+        }
+        var options = result.tree.map(function(f) {
+            return '<option value="' + f.id + '">' + f.name + '</option>';
+        }).join('');
+        
+        layer.open({
+            type: 1,
+            title: '新增二级功能',
+            area: ['500px', '400px'],
+            content: '<div style="padding:20px">' +
+                '<form class="layui-form" lay-filter="newFuncForm">' +
+                '<div class="layui-form-item"><label class="layui-form-label">父级功能</label>' +
+                '<div class="layui-input-block"><select name="parent_id">' + options + '</select></div></div>' +
+                '<div class="layui-form-item"><label class="layui-form-label">图标</label>' +
+                '<div class="layui-input-block"><input type="text" name="icon" placeholder="如: fa-solid fa-star" class="layui-input"></div></div>' +
+                '<div class="layui-form-item"><label class="layui-form-label">名称</label>' +
+                '<div class="layui-input-block"><input type="text" name="name" required lay-verify="required" class="layui-input"></div></div>' +
+                '<div class="layui-form-item"><label class="layui-form-label">路由</label>' +
+                '<div class="layui-input-block"><input type="text" name="route" placeholder="/admin/xxx" class="layui-input"></div></div>' +
+                '<div class="layui-form-item"><label class="layui-form-label">排序</label>' +
+                '<div class="layui-input-block"><input type="number" name="sort_order" value="0" class="layui-input"></div></div>' +
+                '<div class="layui-form-item"><div class="layui-input-block">' +
+                '<button class="layui-btn" lay-submit lay-filter="submitNew">保存</button>' +
+                '<button type="button" class="layui-btn layui-btn-primary" onclick="layer.closeAll()">取消</button>' +
+                '</div></div></form></div>',
+            success: function(layero) {
+                layui.form.render();
+                layui.form.on('submit(submitNew)', function(data) {
+                    data.field.action = 'create';
+                    layui.$.post('/admin/function', layui.$param(data.field), function(res) {
+                        var result = typeof res === 'string' ? JSON.parse(res) : res;
+                        if (result.success) {
+                            layer.msg(result.message, {icon: 1}, function() {
+                                layer.closeAll();
+                                location.reload();
+                            });
+                        } else {
+                            layer.msg(result.message, {icon: 2});
+                        }
+                    });
+                    return false;
+                });
+            }
+        });
+    });
+});
+
+// 编辑功能
+function editFunction(id) {
+    layui.$.get('/admin/function/detail?id=' + id, function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (result.success) {
+            openFunctionForm(result.func.parent_id, result.func);
+        }
+    });
+}
+
+function openFunctionForm(parentId, func) {
+    var isLevel2 = parentId > 0;
+    var title = func ? (isLevel2 ? '编辑二级功能' : '编辑一级功能') : (isLevel2 ? '新增二级功能' : '新增一级功能');
+    
+    layui.$.get('/admin/function/tree', function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (!result.success) return;
+        
+        var options = result.tree.map(function(f) {
+            var selected = func && func.parent_id == f.id ? 'selected' : '';
+            return '<option value="' + f.id + '" ' + selected + '>' + f.name + '</option>';
+        }).join('');
+        
+        layer.open({
+            type: 1,
+            title: title,
+            area: ['500px', '400px'],
+            content: '<div style="padding:20px">' +
+                '<form class="layui-form" lay-filter="editFuncForm">' +
+                (func ? '<input type="hidden" name="id" value="' + func.id + '">' : '') +
+                '<div class="layui-form-item"><label class="layui-form-label">父级功能</label>' +
+                '<div class="layui-input-block"><select name="parent_id">' +
+                '<option value="0">一级功能</option>' + options + '</select></div></div>' +
+                '<div class="layui-form-item"><label class="layui-form-label">图标</label>' +
+                '<div class="layui-input-block"><input type="text" name="icon" value="' + (func ? (func.icon||'') : '') + '" class="layui-input"></div></div>' +
+                '<div class="layui-form-item"><label class="layui-form-label">名称</label>' +
+                '<div class="layui-input-block"><input type="text" name="name" value="' + (func ? func.name : '') + '" required lay-verify="required" class="layui-input"></div></div>' +
+                '<div class="layui-form-item"><label class="layui-form-label">路由</label>' +
+                '<div class="layui-input-block"><input type="text" name="route" value="' + (func ? (func.route||'') : '') + '" class="layui-input"></div></div>' +
+                '<div class="layui-form-item"><label class="layui-form-label">排序</label>' +
+                '<div class="layui-input-block"><input type="number" name="sort_order" value="' + (func ? func.sort_order : 0) + '" class="layui-input"></div></div>' +
+                '<div class="layui-form-item"><div class="layui-input-block">' +
+                '<button class="layui-btn" lay-submit lay-filter="submitEdit">保存</button>' +
+                '<button type="button" class="layui-btn layui-btn-primary" onclick="layer.closeAll()">取消</button>' +
+                '</div></div></form></div>',
+            success: function(layero) {
+                layui.form.render();
+                layui.form.on('submit(submitEdit)', function(data) {
+                    data.field.action = 'update';
+                    layui.$.post('/admin/function', layui.$param(data.field), function(res) {
+                        var result = typeof res === 'string' ? JSON.parse(res) : res;
+                        if (result.success) {
+                            layer.msg(result.message, {icon: 1}, function() {
+                                layer.closeAll();
+                                location.reload();
+                            });
+                        } else {
+                            layer.msg(result.message, {icon: 2});
+                        }
+                    });
+                    return false;
+                });
+            }
+        });
+    });
+}
+
+// 删除功能
+function deleteFunction(id) {
+    layer.confirm('确定要删除该功能吗？关联的二级功能和绑定关系也将被删除。', {icon: 3, title:'提示'}, function(index) {
+        layui.$.post('/admin/function', {action: 'delete', id: id}, function(res) {
+            var result = typeof res === 'string' ? JSON.parse(res) : res;
+            if (result.success) {
+                layer.msg(result.message, {icon: 1}, function() {
+                    layer.close(index);
+                    location.reload();
+                });
+            } else {
+                layer.msg(result.message, {icon: 2});
+            }
+        });
+    });
+}
+
+// 切换状态
+function toggleStatus(id) {
+    layui.$.post('/admin/function', {action: 'toggle_status', id: id}, function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (result.success) {
+            layer.msg(result.message, {icon: 1}, function() { location.reload(); });
+        } else {
+            layer.msg(result.message, {icon: 2});
+        }
+    });
+}
+
+layui.use(['form'], function(){
+    layui.form.on('submit(searchBtn)', function(data) {
+        window.location.href = '?page=1&keyword=' + encodeURIComponent(data.field.keyword);
+        return false;
+    });
+});
+</script>
+</body>
+</html>

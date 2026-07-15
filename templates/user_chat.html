@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>聊天 - 瞭望系统</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/css/layui.css">
+<script src="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/layui.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; height: 100vh; overflow: hidden; background: #f5f6fa; }
+.chat-container { display: flex; height: 100vh; }
+/* Left sidebar */
+.sidebar { width: 280px; min-width: 280px; background: #fff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; }
+.sidebar-header { padding: 18px 20px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 10px; }
+.sidebar-header .logo { width: 32px; height: 32px; background: linear-gradient(135deg,#6366f1,#a78bfa); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 16px; }
+.sidebar-header h1 { font-size: 16px; font-weight: 700; color: #1e293b; }
+.sidebar-header .sub { font-size: 10px; color: #94a3b8; }
+.model-selector { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; }
+.model-selector select { width: 100%; height: 36px; padding: 0 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; color: #475569; background: #fff; cursor: pointer; outline: none; }
+.model-selector select:focus { border-color: #6366f1; }
+.conv-list { flex: 1; overflow-y: auto; padding: 8px; }
+.conv-item { padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; color: #475569; margin-bottom: 2px; transition: all .15s; display: flex; align-items: center; gap: 8px; }
+.conv-item:hover { background: #f1f5f9; }
+.conv-item.active { background: #eef2ff; color: #4338ca; font-weight: 600; }
+.conv-item .icon { font-size: 16px; }
+.conv-item .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv-item .del { opacity: 0; font-size: 14px; color: #94a3b8; cursor: pointer; }
+.conv-item:hover .del { opacity: 1; }
+.conv-item .del:hover { color: #dc2626; }
+.new-chat-btn { margin: 8px 12px; padding: 10px; border: 1px dashed #e2e8f0; border-radius: 8px; background: transparent; cursor: pointer; font-size: 13px; color: #94a3b8; transition: all .15s; text-align: center; }
+.new-chat-btn:hover { border-color: #6366f1; color: #6366f1; }
+/* Right chat area */
+.chat-main { flex: 1; display: flex; flex-direction: column; background: #fff; }
+.chat-messages { flex: 1; overflow-y: auto; padding: 20px 24px; }
+.welcome { text-align: center; padding: 80px 20px; }
+.welcome h2 { font-size: 22px; color: #1e293b; margin-bottom: 8px; }
+.welcome p { color: #94a3b8; font-size: 14px; }
+.msg { display: flex; gap: 12px; margin-bottom: 20px; animation: fadeIn .3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.msg-avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.msg-avatar.user { background: #6366f1; color: #fff; }
+.msg-avatar.ai { background: #f1f5f9; color: #475569; }
+.msg-content { max-width: 75%; }
+.msg-content .bubble { padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.7; word-break: break-word; }
+.msg.user { flex-direction: row-reverse; }
+.msg.user .bubble { background: #6366f1; color: #fff; border-bottom-right-radius: 4px; }
+.msg.ai .bubble { background: #f8fafc; color: #1e293b; border: 1px solid #f1f5f9; border-bottom-left-radius: 4px; }
+.msg-meta { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+.msg.user .msg-meta { text-align: right; }
+.msg-typing .bubble { background: #f8fafc; border: 1px solid #f1f5f9; }
+.msg-typing .dots { display: inline-flex; gap: 4px; }
+.msg-typing .dots span { width: 6px; height: 6px; background: #94a3b8; border-radius: 50%; animation: dotPulse 1.4s infinite; }
+.msg-typing .dots span:nth-child(2) { animation-delay: .2s; }
+.msg-typing .dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes dotPulse { 0%,60%,100% { opacity: .3; } 30% { opacity: 1; } }
+/* Input area */
+.chat-input { border-top: 1px solid #e2e8f0; padding: 16px 24px; background: #fff; }
+.input-wrapper { display: flex; gap: 10px; align-items: flex-end; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; transition: border-color .2s; background: #f8fafc; }
+.input-wrapper:focus-within { border-color: #6366f1; background: #fff; }
+.input-wrapper textarea { flex: 1; border: none; background: transparent; resize: none; font-size: 14px; line-height: 1.5; outline: none; max-height: 120px; font-family: inherit; color: #1e293b; min-height: 24px; }
+.input-wrapper .send-btn { width: 36px; height: 36px; border: none; border-radius: 8px; background: #6366f1; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all .15s; flex-shrink: 0; }
+.input-wrapper .send-btn:hover { background: #4f46e5; }
+.input-wrapper .send-btn:disabled { opacity: .4; cursor: not-allowed; }
+.input-hint { font-size: 11px; color: #94a3b8; margin-top: 6px; }
+.input-hint kbd { padding: 1px 5px; border: 1px solid #e2e8f0; border-radius: 3px; font-size: 10px; background: #f8fafc; }
+/* @mention dropdown */
+.mention-dropdown { display: none; position: absolute; bottom: 100%; left: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,.1); max-height: 200px; overflow-y: auto; min-width: 200px; z-index: 100; }
+.mention-dropdown.active { display: block; }
+.mention-item { padding: 10px 16px; cursor: pointer; font-size: 13px; color: #475569; display: flex; align-items: center; gap: 8px; transition: background .1s; }
+.mention-item:hover, .mention-item.active { background: #eef2ff; color: #4338ca; }
+.mention-item .tag { padding: 1px 6px; border-radius: 4px; font-size: 10px; background: #f1f5f9; color: #94a3b8; }
+/* Toast */
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 10px 20px; border-radius: 8px; font-size: 13px; z-index: 9999; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.toast.show { opacity: 1; }
+@media (max-width: 768px) { .sidebar { width: 200px; min-width: 200px; } .msg-content { max-width: 85%; } }
+</style>
+</head>
+<body>
+<div class="chat-container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">F</div>
+            <div><h1>瞭望系统</h1><div class="sub">Foresee Chat</div></div>
+        </div>
+        <div class="model-selector">
+            <select id="modelSelect">
+                {% for m in models %}
+                <option value="{{ m['id'] }}" {% if default_model_id == m['id'] %}selected{% end %}>{{ m['name'] }}</option>
+                {% end %}
+            </select>
+        </div>
+        <button class="new-chat-btn" onclick="newConversation()">+ 新对话</button>
+        <div class="conv-list" id="convList"></div>
+    </div>
+    <div class="chat-main">
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome" id="welcomeMsg">
+                <h2>您好，{{ username }} ！</h2>
+                <p>在这里可以与 AI 对话，或使用 @ 提及数字员工</p>
+            </div>
+        </div>
+        <div class="chat-input">
+            <div style="position:relative;">
+                <div class="mention-dropdown" id="mentionDropdown"></div>
+                <div class="input-wrapper">
+                    <textarea id="msgInput" rows="1" placeholder="输入消息，使用 @ 提及数字员工..." oninput="onInputChange(this)" onkeydown="onKeyDown(event)"></textarea>
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">↑</button>
+                </div>
+            </div>
+            <div class="input-hint">按 Enter 发送 &middot; 使用 @ 提及数字员工 &middot; 使用 / 快速操作</div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var xsrfToken = "{{ xsrf_token }}";
+var modelsData = {% raw models_json %};
+var employeesData = {% raw employees_json %};
+var currentConvId = null;
+var sseSource = null;
+var isStreaming = false;
+var mentionActive = false;
+var mentionFilter = '';
+
+function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(function() { t.classList.remove('show'); }, 2500);
+}
+
+function newConversation() {
+    var d = { action: 'create', title: '新对话', _xsrf: xsrfToken };
+    layui.$.post('/chat/conversation', d, function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (r.success) {
+            currentConvId = r.conversation.id;
+            document.getElementById('chatMessages').innerHTML = '';
+            loadConversations();
+        }
+    });
+}
+
+function loadConversations() {
+    layui.$.post('/chat/conversation', { action: 'list', _xsrf: xsrfToken }, function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (!r.success) return;
+        var list = document.getElementById('convList');
+        list.innerHTML = '';
+        r.conversations.forEach(function(c) {
+            var div = document.createElement('div');
+            div.className = 'conv-item' + (c.id === currentConvId ? ' active' : '');
+            div.innerHTML = '<span class="icon">\ud83d\udcac</span><span class="title">' + (c.title || '新对话') + '</span><span class="del" onclick="event.stopPropagation();deleteConv(' + c.id + ')">\u2716</span>';
+            div.onclick = function() { switchConv(c.id); };
+            list.appendChild(div);
+        });
+    });
+}
+
+function switchConv(id) {
+    if (isStreaming) { isStreaming = false; document.getElementById('sendBtn').disabled = false; }
+    currentConvId = id;
+    loadConversations();
+    layui.$.post('/chat/conversation', { action: 'get_messages', id: id, _xsrf: xsrfToken }, function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        var container = document.getElementById('chatMessages');
+        container.innerHTML = '';
+        if (r.messages && r.messages.length > 0) {
+            r.messages.forEach(function(m) { addMessage(m.role, m.content, false); });
+        } else {
+            container.innerHTML = '<div class="welcome"><p>选择一个对话</p></div>';
+        }
+    });
+}
+
+function deleteConv(id) {
+    layui.$.post('/chat/conversation', { action: 'delete', id: id, _xsrf: xsrfToken }, function() {
+        if (currentConvId === id) { currentConvId = null; document.getElementById('chatMessages').innerHTML = ''; }
+        loadConversations();
+    });
+}
+
+function addMessage(role, content, animate) {
+    var container = document.getElementById('chatMessages');
+    var welcome = document.getElementById('welcomeMsg');
+    if (welcome) welcome.remove();
+    var div = document.createElement('div');
+    div.className = 'msg ' + role;
+    div.innerHTML = '<div class="msg-avatar ' + role + '">' + (role === 'user' ? 'U' : 'AI') + '</div><div class="msg-content"><div class="bubble">' + (content || '') + '</div></div>';
+    if (animate) { div.style.animation = 'none'; }
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+}
+
+function addTypingIndicator() {
+    var container = document.getElementById('chatMessages');
+    var welcome = document.getElementById('welcomeMsg');
+    if (welcome) welcome.remove();
+    var div = document.createElement('div');
+    div.className = 'msg ai msg-typing';
+    div.id = 'typingIndicator';
+    div.innerHTML = '<div class="msg-avatar ai">AI</div><div class="msg-content"><div class="bubble"><div class="dots"><span></span><span></span><span></span></div></div></div>';
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+}
+
+function removeTyping() {
+    var el = document.getElementById('typingIndicator');
+    if (el) el.remove();
+}
+
+function updateAIResponse(content) {
+    var container = document.getElementById('chatMessages');
+    var lastMsg = container.lastElementChild;
+    if (lastMsg && lastMsg.classList.contains('ai') && !lastMsg.classList.contains('msg-typing')) {
+        var bubble = lastMsg.querySelector('.bubble');
+        if (bubble) bubble.textContent += content;
+    } else {
+        removeTyping();
+        var div = document.createElement('div');
+        div.className = 'msg ai';
+        div.innerHTML = '<div class="msg-avatar ai">AI</div><div class="msg-content"><div class="bubble">' + content + '</div></div>';
+        container.appendChild(div);
+    }
+    container.scrollTop = container.scrollHeight;
+}
+
+function onInputChange(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+    var val = el.value;
+    if (val.indexOf('@') >= 0) {
+        var atIdx = val.lastIndexOf('@');
+        var after = val.substring(atIdx + 1);
+        if (after.indexOf(' ') < 0 && after.indexOf('\n') < 0) {
+            mentionFilter = after;
+            showMentions(after);
+            return;
+        }
+    }
+    if (mentionActive) { hideMentions(); }
+}
+
+function onKeyDown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function showMentions(filter) {
+    var dd = document.getElementById('mentionDropdown');
+    dd.innerHTML = '';
+    var filtered = filter ? employeesData.filter(function(e) { return e.name.indexOf(filter) >= 0; }) : employeesData;
+    if (filtered.length === 0) { hideMentions(); return; }
+    filtered.forEach(function(e) {
+        var item = document.createElement('div');
+        item.className = 'mention-item';
+        item.innerHTML = '<span>' + e.name + '</span><span class="tag">' + e.type + '</span>';
+        item.onclick = function() {
+            var input = document.getElementById('msgInput');
+            var val = input.value;
+            var atIdx = val.lastIndexOf('@');
+            input.value = val.substring(0, atIdx) + '@' + e.name + ' ';
+            hideMentions();
+            input.focus();
+        };
+        dd.appendChild(item);
+    });
+    dd.classList.add('active');
+    mentionActive = true;
+}
+
+function hideMentions() { document.getElementById('mentionDropdown').classList.remove('active'); mentionActive = false; }
+
+function closeSSE() {
+    if (sseSource) { sseSource.close(); sseSource = null; }
+    isStreaming = false;
+    document.getElementById('sendBtn').disabled = false;
+}
+
+function sendMessage() {
+    if (isStreaming) return;
+    var input = document.getElementById('msgInput');
+    var msg = input.value.trim();
+    if (!msg) return;
+
+    // Check for @mention
+    var employeeMention = '';
+    var mentionMatch = msg.match(/@(\S+)/);
+    if (mentionMatch) { employeeMention = mentionMatch[1]; }
+
+    // Create conversation if needed
+    if (!currentConvId) {
+        layui.$.post('/chat/conversation', { action: 'create', title: msg.substring(0, 30), _xsrf: xsrfToken }, function(res) {
+            var r = typeof res === 'string' ? JSON.parse(res) : res;
+            if (r.success) {
+                currentConvId = r.conversation.id;
+                loadConversations();
+                doSend(msg, employeeMention);
+            }
+        });
+    } else {
+        doSend(msg, employeeMention);
+    }
+}
+
+function doSend(msg, employeeMention) {
+    hideMentions();
+    addMessage('user', escapeHtml(msg), false);
+    document.getElementById('msgInput').value = '';
+    document.getElementById('msgInput').style.height = 'auto';
+    addTypingIndicator();
+    isStreaming = true;
+    document.getElementById('sendBtn').disabled = true;
+
+    var modelId = document.getElementById('modelSelect').value;
+    var postData = {
+        conversation_id: currentConvId || '',
+        message: msg,
+        model_id: modelId,
+        employee_mention: employeeMention
+    };
+
+    // Use fetch streaming instead of jQuery AJAX (SSE 流式解析需要渐进式读取)
+    var aiBubble = null;
+    fetch('/chat/sse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(postData)
+    })
+    .then(function(response) {
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
+        var reader = response.body.getReader();
+        var decoder = new TextDecoder();
+        var buffer = '';
+
+        function readChunk() {
+            reader.read().then(function(result) {
+                if (result.done) {
+                    removeTyping();
+                    isStreaming = false;
+                    document.getElementById('sendBtn').disabled = false;
+                    return;
+                }
+                buffer += decoder.decode(result.value, { stream: true });
+                var lines = buffer.split('\n');
+                buffer = lines.pop() || '';
+                for (var i = 0; i < lines.length; i++) {
+                    var line = lines[i].trim();
+                    if (!line || line === 'data: [DONE]') continue;
+                    if (line.startsWith('data: ')) {
+                        try {
+                            var d = JSON.parse(line.substring(6));
+                            if (d.token) {
+                                removeTyping();
+                                if (!aiBubble) {
+                                    var container = document.getElementById('chatMessages');
+                                    var div = document.createElement('div');
+                                    div.className = 'msg ai';
+                                    div.innerHTML = '<div class="msg-avatar ai">AI</div><div class="msg-content"><div class="bubble"></div></div>';
+                                    container.appendChild(div);
+                                    aiBubble = div.querySelector('.bubble');
+                                    container.scrollTop = container.scrollHeight;
+                                }
+                                aiBubble.textContent += d.token;
+                                document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+                            }
+                            if (d.done) {
+                                removeTyping();
+                                isStreaming = false;
+                                document.getElementById('sendBtn').disabled = false;
+                                return;
+                            }
+                            if (d.error) {
+                                removeTyping();
+                                var container = document.getElementById('chatMessages');
+                                var div = document.createElement('div');
+                                div.className = 'msg ai';
+                                div.innerHTML = '<div class="msg-avatar ai">AI</div><div class="msg-content"><div class="bubble"></div></div>';
+                                container.appendChild(div);
+                                div.querySelector('.bubble').textContent = d.error;
+                                container.scrollTop = container.scrollHeight;
+                                isStreaming = false;
+                                document.getElementById('sendBtn').disabled = false;
+                                return;
+                            }
+                        } catch(e) {}
+                    }
+                }
+                readChunk();
+            }).catch(function(err) {
+                removeTyping();
+                var container = document.getElementById('chatMessages');
+                var div = document.createElement('div');
+                div.className = 'msg ai';
+                div.innerHTML = '<div class="msg-avatar ai">AI</div><div class="msg-content"><div class="bubble"></div></div>';
+                container.appendChild(div);
+                div.querySelector('.bubble').textContent = '[错误] 流读取失败: ' + err.message;
+                container.scrollTop = container.scrollHeight;
+                isStreaming = false;
+                document.getElementById('sendBtn').disabled = false;
+            });
+        }
+        readChunk();
+    })
+    .catch(function(err) {
+        removeTyping();
+        var container = document.getElementById('chatMessages');
+        var div = document.createElement('div');
+        div.className = 'msg ai';
+        div.innerHTML = '<div class="msg-avatar ai">AI</div><div class="msg-content"><div class="bubble"></div></div>';
+        container.appendChild(div);
+        div.querySelector('.bubble').textContent = '[错误] 服务端错误';
+        container.scrollTop = container.scrollHeight;
+        isStreaming = false;
+        document.getElementById('sendBtn').disabled = false;
+    });
+}
+
+function escapeHtml(s) {
+    if (!s) return '';
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.mention-dropdown') && !e.target.closest('#msgInput')) { hideMentions(); }
+});
+
+// Load conversations on page load
+loadConversations();
+</script>
+</body>
+</html>

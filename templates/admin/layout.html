@@ -1,0 +1,98 @@
+{% extends "../base.html" %}
+
+{% block head %}
+<style>
+/* ========== 全局布局 ========== */
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: "Microsoft YaHei","PingFang SC","Helvetica Neue",sans-serif; background: #f0f2f5; }
+
+.admin-layout { display: flex; min-height: 100vh; }
+
+/* ========== 左侧边栏 ========== */
+.sidebar { width: 220px; background: #1e293b; color: #fff; display: flex; flex-direction: column; flex-shrink: 0; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; overflow-y: auto; }
+.sidebar-brand { height: 60px; display: flex; align-items: center; padding: 0 20px; background: rgba(0,0,0,0.15); font-weight: 600; font-size: 16px; gap: 10px; color: #fff; letter-spacing: 1px; }
+.sidebar-brand .brand-dot { width: 10px; height: 10px; background: #6366f1; border-radius: 50%; }
+.sidebar-menu { padding: 10px 0; flex: 1; }
+.sidebar-menu .menu-section { padding: 10px 20px 4px; font-size: 11px; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 1px; }
+.sidebar-menu .menu-item { display: flex; align-items: center; padding: 12px 20px; color: rgba(255,255,255,0.7); cursor: pointer; transition: all 0.2s; text-decoration: none; font-size: 14px; gap: 10px; border-left: 3px solid transparent; }
+.sidebar-menu .menu-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.sidebar-menu .menu-item.active { background: rgba(99,102,241,0.15); color: #fff; border-left-color: #6366f1; }
+.sidebar-menu .menu-item .menu-icon { width: 20px; text-align: center; font-size: 16px; }
+
+/* ========== 右侧内容区 ========== */
+.main-content { margin-left: 220px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.top-navbar { display: flex; justify-content: space-between; align-items: center; padding: 0 24px; height: 60px; background: #fff; border-bottom: 1px solid #e2e8f0; box-shadow: 0 1px 4px rgba(0,0,0,0.05); flex-shrink: 0; }
+.top-navbar .breadcrumb { font-size: 14px; color: #64748b; }
+.top-navbar .breadcrumb strong { color: #1e293b; }
+.top-navbar .header-right { display: flex; align-items: center; gap: 16px; }
+.top-navbar .header-right .username { font-size: 14px; color: #475569; }
+.top-navbar .header-right .logout-btn { padding: 6px 14px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; color: #64748b; text-decoration: none; font-size: 13px; transition: all 0.2s; }
+.top-navbar .header-right .logout-btn:hover { background: #fee2e2; border-color: #fecaca; color: #ef4444; }
+
+.workspace { flex: 1; padding: 24px; overflow-y: auto; }
+
+/* ========== 通用卡片 ========== */
+.card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 16px; }
+.card-title { font-size: 16px; font-weight: 600; color: #1e293b; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; margin-bottom: 16px; }
+
+/* ========== 分页 ========== */
+.pagination { display: flex; justify-content: center; gap: 6px; margin-top: 20px; }
+.pagination button { padding: 6px 14px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; color: #475569; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+.pagination button:hover { border-color: #6366f1; color: #6366f1; }
+.pagination button.active { background: #6366f1; color: #fff; border-color: #6366f1; }
+.pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+{% block admin_head %}{% end %}
+</style>
+{% end %}
+
+{% block body %}
+<div class="admin-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span class="brand-dot"></span> 瞭望系统</div>
+        <nav class="sidebar-menu">
+            <div class="menu-section">导航菜单</div>
+            <a href="/admin" class="menu-item {% if current_page == "dashboard" %}active{% end %}"><span class="menu-icon">📊</span> 工作台</a>
+            <a href="/admin/user" class="menu-item {% if current_page == "user" %}active{% end %}"><span class="menu-icon">👥</span> 用户管理</a>
+            <a href="/admin/role" class="menu-item {% if current_page == "role" %}active{% end %}"><span class="menu-icon">🛡️</span> 角色管理</a>
+            <a href="/admin/function" class="menu-item {% if current_page == "function" %}active{% end %}"><span class="menu-icon">⚙️</span> 功能管理</a>
+            <a href="/admin/menu" class="menu-item {% if current_page == "menu" %}active{% end %}"><span class="menu-icon">📋</span> 菜单管理</a>
+            <div class="menu-section">采集中心</div>
+            <a href="/admin/watch-source" class="menu-item {% if current_page == "watch_source" %}active{% end %}"><span class="menu-icon">🔗</span> 瞭望源管理</a>
+            <a href="/admin/watch" class="menu-item {% if current_page == "watch" %}active{% end %}"><span class="menu-icon">📡</span> 瞭望采集</a>
+            <a href="/admin/data-warehouse" class="menu-item {% if current_page == "data_warehouse" %}active{% end %}"><span class="menu-icon">🗃️</span> 数据仓库</a>
+            <div class="menu-section">智能中心</div>
+            <a href="/admin/model-engine" class="menu-item {% if current_page == "model_engine" %}active{% end %}"><span class="menu-icon">🧠</span> 模型引擎</a>
+            <a href="/admin/digital-employee" class="menu-item {% if current_page == "digital_employee" %}active{% end %}"><span class="menu-icon">🤖</span> 数字员工</a>
+            <a href="/chat" class="menu-item {% if current_page == "chat" %}active{% end %}"><span class="menu-icon">💬</span> AI 对话</a>
+        </nav>
+    </aside>
+
+    <div class="main-content">
+        <header class="top-navbar">
+            <div class="breadcrumb"><strong>瞭望系统</strong> / {{ breadcrumb_text }}</div>
+            <div class="header-right">
+                <span class="username">👤 {{ username }}</span>
+                <a href="/logout" class="logout-btn">退出登录</a>
+            </div>
+        </header>
+        <main class="workspace">
+            {% block admin_content %}{% end %}
+        </main>
+    </div>
+</div>
+
+<script>
+function getCookie(name) {
+    var r = document.cookie.match("\\b" + name + "=([^;]*)\\b");
+    return r ? r[1] : undefined;
+}
+document.querySelectorAll(".sidebar-menu .menu-item").forEach(function(item) {
+    item.addEventListener("click", function() {
+        document.querySelectorAll(".sidebar-menu .menu-item").forEach(function(i) { i.classList.remove("active"); });
+        this.classList.add("active");
+    });
+});
+</script>
+{% block admin_script %}{% end %}
+{% end %}

@@ -1,0 +1,1014 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瞭望系统 · 瞭望采集</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/css/layui.css">
+    <script src="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/layui.js"></script>
+    <style>
+        body { margin: 0; padding: 0; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #f0f2f5; }
+
+        .watch-layout {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 60px);
+            padding: 16px 20px;
+            gap: 14px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ========== A区 - 搜索输入区 ========== */
+        .section-a {
+            background: #fff;
+            border-radius: 10px;
+            padding: 28px 32px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        .section-a .search-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 700px;
+        }
+        .section-a .search-input {
+            flex: 1;
+            height: 46px;
+            padding: 0 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: #fafbfc;
+        }
+        .section-a .search-input:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(225,29,72,0.08);
+            background: #fff;
+        }
+        .section-a .btn-collect {
+            height: 46px;
+            padding: 0 32px;
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            letter-spacing: 0.3px;
+            box-shadow: 0 2px 8px rgba(225,29,72,0.25);
+        }
+        .section-a .btn-collect:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(225,29,72,0.35);
+        }
+        .section-a .btn-collect:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .section-a .search-hint {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        /* ========== B区 - 规则配置列表 ========== */
+        .section-b {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            flex-shrink: 0;
+            max-height: 140px;
+            overflow-y: auto;
+        }
+        .section-b .b-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 24px;
+            border-bottom: 1px solid #f0f0f0;
+            background: #fafbfc;
+        }
+        .section-b .b-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-b .b-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 18px;
+            background: linear-gradient(180deg, #4f46e5, #6366f1);
+            border-radius: 2px;
+        }
+        .section-b .b-count {
+            font-size: 12px;
+            font-weight: 400;
+            color: #94a3b8;
+            background: #f1f5f9;
+            padding: 2px 10px;
+            border-radius: 10px;
+        }
+        .source-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .source-table thead th {
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #f8fafc;
+            border-bottom: 2px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .source-table tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+        .source-table tbody tr:hover { background: #f8fafc; }
+        .source-table tbody tr.disabled td { color: #cbd5e1; }
+        .source-table tbody tr.disabled .source-name { color: #94a3b8; }
+
+        .source-name {
+            font-weight: 600;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .source-name .dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .source-name .dot.on { background: #22c55e; }
+        .source-name .dot.off { background: #cbd5e1; }
+
+        .url-preview {
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: "SF Mono", "Consolas", monospace;
+            font-size: 12px;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 4px 10px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .param-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            background: #fef3c7;
+            color: #92400e;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: "SF Mono", "Consolas", monospace;
+            margin-right: 6px;
+        }
+        .param-tag.keyword { background: #dbeafe; color: #1e40af; }
+        .param-tag.pagination { background: #eef2ff; color: #4338ca; }
+
+        .step-selector {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .step-selector .step-btn {
+            width: 28px; height: 24px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            color: #475569;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .step-selector .step-btn:hover { border-color: #4f46e5; color: #4f46e5; }
+        .step-selector .step-btn.active {
+            background: #4f46e5;
+            color: #fff;
+            border-color: #4f46e5;
+            font-weight: 600;
+        }
+        .step-selector .step-value {
+            font-size: 12px;
+            color: #94a3b8;
+            margin: 0 2px;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .toggle-switch {
+            width: 42px; height: 24px;
+            background: #cbd5e1;
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.25s;
+            flex-shrink: 0;
+            display: inline-block;
+        }
+        .toggle-switch.on { background: #22c55e; }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px; left: 2px;
+            width: 20px; height: 20px;
+            background: #fff;
+            border-radius: 50%;
+            transition: left 0.25s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+        }
+        .toggle-switch.on::after { left: 20px; }
+
+        .source-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .source-actions .act-btn {
+            width: 28px; height: 28px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #64748b;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .source-actions .act-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+        .source-actions .act-btn.primary:hover { background: #fff1f2; border-color: #4f46e5; color: #4f46e5; }
+
+        .section-b .b-empty {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        /* ========== C区 - 采集结果橱窗 ========== */
+        .section-c {
+            flex: 1;
+            min-height: 550px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow-y: auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .section-c .c-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 24px;
+            border-bottom: 1px solid #f0f0f0;
+            background: #fafbfc;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+        .section-c .c-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-c .c-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 18px;
+            background: linear-gradient(180deg, #4f46e5, #6366f1);
+            border-radius: 2px;
+        }
+        .section-c .c-count {
+            font-size: 12px;
+            font-weight: 400;
+            color: #94a3b8;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            padding: 16px 20px;
+            flex: 1;
+            align-content: start;
+        }
+        .result-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 18px;
+            transition: all 0.2s;
+            cursor: pointer;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 140px;
+        }
+        .result-card:hover {
+            border-color: #6366f1;
+            box-shadow: 0 8px 24px rgba(225,29,72,0.08);
+            transform: translateY(-2px);
+        }
+        .result-card .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e293b;
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .result-card .card-summary {
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            flex: 1;
+        }
+        .result-card .card-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        .result-card .card-source-badge {
+            padding: 2px 10px;
+            background: #fff1f2;
+            color: #4f46e5;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .result-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 80px 0;
+        }
+        .result-empty .empty-icon {
+            font-size: 56px;
+            color: #e2e8f0;
+            margin-bottom: 16px;
+        }
+        .result-empty .empty-text { color: #94a3b8; font-size: 14px; }
+
+        /* 批量操作栏 */
+        .batch-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 24px;
+            background: #fffbe6;
+            border-bottom: 1px solid #fde68a;
+            font-size: 13px;
+            color: #92400e;
+            flex-shrink: 0;
+        }
+        .batch-bar .batch-checkbox { margin-right: 2px; cursor: pointer; }
+        .batch-bar .batch-btn {
+            height: 30px;
+            padding: 0 18px;
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .batch-bar .batch-btn:hover { box-shadow: 0 4px 12px rgba(225,29,72,0.3); }
+        .batch-bar .batch-btn:disabled { background: #cbd5e1; cursor: not-allowed; box-shadow: none; }
+
+        /* 结果卡片上的复选框 */
+        .result-card { position: relative; }
+        .result-card .card-checkbox {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 20px; height: 20px;
+            cursor: pointer;
+            z-index: 2;
+            accent-color: #4f46e5;
+            transform: scale(1.2);
+        }
+        .result-card.selected {
+            border-color: #4f46e5 !important;
+            background: #fff1f2 !important;
+            box-shadow: 0 0 0 2px rgba(225,29,72,0.15);
+        }
+
+        /* C区分页 */
+        .result-pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px 20px;
+        }
+        .result-pagination .rpage-btn {
+            height: 32px;
+            padding: 0 14px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #475569;
+            transition: all 0.15s;
+            min-width: 32px;
+            text-align: center;
+        }
+        .result-pagination .rpage-btn:hover { border-color: #4f46e5; color: #4f46e5; }
+        .result-pagination .rpage-btn.active { background: #4f46e5; color: #fff; border-color: #4f46e5; font-weight: 600; }
+        .result-pagination .rpage-btn:disabled { color: #cbd5e1; cursor: not-allowed; border-color: #e2e8f0; }
+        .result-pagination .rpage-info { font-size: 12px; color: #94a3b8; margin-left: 8px; }
+
+        /* Loading */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.85);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .loading-overlay.show { display: flex; }
+        .loading-spinner {
+            width: 44px; height: 44px;
+            border: 4px solid #f1f5f9;
+            border-top: 4px solid #4f46e5;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { color: #64748b; font-size: 14px; }
+
+        /* Headers预览弹窗 */
+        .headers-table { width: 100%; border-collapse: collapse; }
+        .headers-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 12px;
+            vertical-align: top;
+        }
+        .headers-table td:first-child {
+            font-weight: 600;
+            color: #475569;
+            white-space: nowrap;
+            width: 160px;
+        }
+        .headers-table td:last-child {
+            color: #64748b;
+            word-break: break-all;
+            font-family: "SF Mono", "Consolas", monospace;
+        }
+
+        @media (max-width: 1000px) {
+            .result-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 640px) {
+            .result-grid { grid-template-columns: 1fr; }
+            .section-a .search-row { flex-direction: column; width: 100%; }
+            .section-a .search-input { width: 100%; }
+            .section-a .btn-collect { width: 100%; }
+            .source-table { font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+<!-- 加载遮罩 -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <span class="loading-text">正在采集数据，请稍候...</span>
+</div>
+
+<div class="watch-layout">
+
+    <!-- ========== A区: 搜索输入区 ========== -->
+    <div class="section-a">
+        <div class="search-row">
+            <input type="text" class="search-input" id="searchKeyword"
+                   placeholder="请输入搜索关键词，如：四川、人工智能、科技趋势..."
+                   value="" autofocus>
+            <button class="btn-collect" id="btnCollect" onclick="doCollect()">
+                <i class="layui-icon layui-icon-search"></i> 采集数据
+            </button>
+        </div>
+        <span class="search-hint">输入关键词后点击采集按钮，将通过已启用的采集源规则抓取数据</span>
+    </div>
+
+    <!-- ========== B区: 规则配置列表 ========== -->
+    <div class="section-b">
+        <div class="b-header">
+            <span class="b-title">采集源规则配置</span>
+            <span class="b-count">{{ len(sources) }} 个规则</span>
+        </div>
+        {% if sources %}
+        <table class="source-table">
+            <thead>
+                <tr>
+                    <th style="width:150px;">规则名称</th>
+                    <th style="width:200px;">URL 模板</th>
+                    <th style="width:140px;">请求参数</th>
+                    <th style="width:160px;">分页步长 (pn)</th>
+                    <th style="width:72px;">状态</th>
+                    <th style="width:60px;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for src in sources %}
+                <tr class="{% if src['status'] == 0 %}disabled{% end %}"
+                    data-sid="{{ src['id'] }}" data-status="{{ src['status'] }}">
+                    <td>
+                        <div class="source-name">
+                            <span class="dot {% if src['status'] == 1 %}on{% else %}off{% end %}"></span>
+                            {{ src['name'] }}
+                        </div>
+                    </td>
+                    <td>
+                        <span class="url-preview" title="{{ src['url'] }}">
+                            {{ src['url'][:50] }}{% if len(src['url'] or '') > 50 %}...{% end %}
+                        </span>
+                    </td>
+                    <td>
+                        {% if '{keyword}' in (src['url'] or '') %}
+                        <span class="param-tag keyword">{keyword}</span>
+                        {% end %}
+                        {% if '{pn}' in (src['url'] or '') %}
+                        <span class="param-tag pagination">{pn}</span>
+                        {% end %}
+                        {% if '{keyword}' not in (src['url'] or '') and '{pn}' not in (src['url'] or '') %}
+                        <span style="font-size:12px;color:#94a3b8;">-</span>
+                        {% end %}
+                    </td>
+                    <td>
+                        {% if '{pn}' in (src['url'] or '') %}
+                        <div class="step-selector">
+                            <button class="step-btn active" data-sid="{{ src['id'] }}" data-pn="0"
+                                    onclick="setSourcePn({{ src['id'] }}, 0, this)" title="第1页">0</button>
+                            <button class="step-btn" data-sid="{{ src['id'] }}" data-pn="10"
+                                    onclick="setSourcePn({{ src['id'] }}, 10, this)" title="第2页">10</button>
+                            <button class="step-btn" data-sid="{{ src['id'] }}" data-pn="20"
+                                    onclick="setSourcePn({{ src['id'] }}, 20, this)" title="第3页">20</button>
+                            <button class="step-btn" data-sid="{{ src['id'] }}" data-pn="30"
+                                    onclick="setSourcePn({{ src['id'] }}, 30, this)" title="第4页">30</button>
+                            <button class="step-btn" data-sid="{{ src['id'] }}" data-pn="40"
+                                    onclick="setSourcePn({{ src['id'] }}, 40, this)" title="第5页">40</button>
+                        </div>
+                        {% else %}
+                        <span style="font-size:12px;color:#94a3b8;">不支持分页</span>
+                        {% end %}
+                    </td>
+                    <td>
+                        <span class="toggle-switch {% if src['status'] == 1 %}on{% end %}"
+                              onclick="toggleSource({{ src['id'] }}, this)"
+                              title="{% if src['status'] == 1 %}已启用，点击禁用{% else %}已禁用，点击启用{% end %}"></span>
+                    </td>
+                    <td>
+                        <div class="source-actions">
+                            <button class="act-btn primary" onclick="showHeaders({{ src['id'] }})"
+                                    title="查看 RequestHeaders">
+                                <i class="layui-icon layui-icon-about"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% end %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="b-empty">
+            <p>暂无可用的采集源规则</p>
+            <p style="margin-top:4px;">请先在「瞭望源管理」中添加采集源</p>
+        </div>
+        {% end %}
+    </div>
+
+    <!-- ========== C区: 采集结果橱窗 ========== -->
+    <div class="section-c" id="sectionC">
+        <!-- 批量操作栏 -->
+        <div class="batch-bar" id="batchBar" style="display:none;">
+            <input type="checkbox" class="batch-checkbox" id="selectAllCheckbox" onclick="toggleSelectAll(this)" title="全选/取消全选">
+            <span>已选 <strong id="selectedCount">0</strong> 条</span>
+            <span style="flex:1;"></span>
+            <button class="batch-btn" id="batchSaveBtn" onclick="batchSaveToWarehouse()" disabled>
+                <i class="layui-icon layui-icon-upload-circle"></i> 存入数据仓库
+            </button>
+        </div>
+        <div class="c-header">
+            <span class="c-title">采集结果列表</span>
+            <span class="c-count" id="resultCount"></span>
+        </div>
+        <div class="result-grid" id="resultGrid">
+            <div class="result-empty">
+                <div class="empty-icon"><i class="layui-icon layui-icon-search" style="font-size:56px;"></i></div>
+                <p class="empty-text">输入关键词并点击「采集数据」按钮开始</p>
+            </div>
+        </div>
+        <div class="result-pagination" id="resultPagination" style="display:none;"></div>
+    </div>
+
+</div>
+
+<script>
+// ========== 状态管理 ==========
+var xsrfToken = "{{ xsrf_token }}";
+var sourcePns = {};       // {source_id: pn_value}  每个源的分页步长
+var selectedSources = []; // 已启用的源ID列表
+var allResults = [];
+var resultPage = 1;
+var resultPageSize = 12;
+
+// 源数据（后端安全注入，避免模板转义破坏JSON）
+var sourcesData = {% raw sources_json %};
+
+// ========== 初始化 ==========
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.source-table tbody tr').forEach(function(tr) {
+        var sid = tr.getAttribute('data-sid');
+        var status = tr.getAttribute('data-status');
+        // 初始化分页步长为0
+        sourcePns[sid] = 0;
+        if (status === '1') {
+            selectedSources.push(sid);
+        }
+    });
+});
+
+// ========== 分页步长切换 ==========
+function setSourcePn(sid, pn, btn) {
+    sourcePns[sid] = pn;
+    // 更新同行的按钮状态
+    var btns = document.querySelectorAll('.step-btn[data-sid="' + sid + '"]');
+    btns.forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+}
+
+// ========== 启用/禁用切换 ==========
+function toggleSource(sid, switchEl) {
+    var tr = switchEl.closest('tr');
+    var isOn = switchEl.classList.contains('on');
+
+    if (isOn) {
+        switchEl.classList.remove('on');
+        tr.classList.add('disabled');
+        tr.setAttribute('data-status', '0');
+        selectedSources = selectedSources.filter(function(id) { return id !== sid; });
+    } else {
+        switchEl.classList.add('on');
+        tr.classList.remove('disabled');
+        tr.setAttribute('data-status', '1');
+        if (selectedSources.indexOf(sid) === -1) {
+            selectedSources.push(sid);
+        }
+    }
+    // 更新圆点状态
+    var dot = tr.querySelector('.source-name .dot');
+    if (dot) {
+        dot.className = 'dot ' + (isOn ? 'off' : 'on');
+    }
+}
+
+// ========== 查看Headers ==========
+function showHeaders(sid) {
+    var src = null;
+    for (var i = 0; i < sourcesData.length; i++) {
+        if (sourcesData[i].id == sid) { src = sourcesData[i]; break; }
+    }
+    if (!src) { layer.msg('源数据未找到', {icon: 2}); return; }
+
+    var headers = {};
+    try { headers = JSON.parse(src.headers); } catch(e) {}
+
+    var html = '<div style="padding:16px;max-height:420px;overflow-y:auto;">';
+    html += '<h4 style="margin-bottom:12px;color:#1e293b;">' + src.name + ' · RequestHeaders</h4>';
+    html += '<table class="headers-table"><tbody>';
+    if (Object.keys(headers).length === 0) {
+        html += '<tr><td colspan="2" style="text-align:center;color:#94a3b8;">无 Headers 配置</td></tr>';
+    }
+    for (var k in headers) {
+        html += '<tr><td>' + k + '</td><td>' + escapeHtml(headers[k]) + '</td></tr>';
+    }
+    html += '</tbody></table></div>';
+
+    layer.open({
+        type: 1,
+        title: 'RequestHeaders 详情',
+        area: ['700px', '480px'],
+        content: html
+    });
+}
+
+// ========== 加载状态 ==========
+function showLoading() {
+    document.getElementById('loadingOverlay').classList.add('show');
+    document.getElementById('btnCollect').disabled = true;
+}
+function hideLoading() {
+    document.getElementById('loadingOverlay').classList.remove('show');
+    document.getElementById('btnCollect').disabled = false;
+}
+
+// ========== 采集数据 ==========
+function doCollect() {
+    var keyword = document.getElementById('searchKeyword').value.trim();
+    if (!keyword) {
+        layer.msg('请输入搜索关键词', {icon: 2});
+        return;
+    }
+    if (selectedSources.length === 0) {
+        layer.msg('请至少启用一个采集源规则（B区中开启状态开关）', {icon: 2});
+        return;
+    }
+
+    showLoading();
+
+    // 构造参数：每个源使用自己的分页步长
+    var pnParams = {};
+    selectedSources.forEach(function(sid) {
+        pnParams[sid] = sourcePns[sid] || 0;
+    });
+
+    layui.$.post('/admin/watch/collect', {
+        keyword: keyword,
+        page_num: 0,  // 默认传0，实际用每个源自己的参数（后续扩展）
+        source_ids: selectedSources.join(','),
+        source_pns: JSON.stringify(pnParams),
+        _xsrf: xsrfToken
+    }, function(res) {
+        hideLoading();
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (result.success) {
+            allResults = result.results || [];
+            selectedResultIndices = {};  // 新数据清除旧选择
+            resultPage = 1;
+            renderResults();
+            layer.msg(result.message, {icon: 1});
+        } else {
+            layer.msg(result.message, {icon: 2});
+        }
+    });
+}
+
+// ========== 结果渲染 ==========
+function renderResults() {
+    var grid = document.getElementById('resultGrid');
+    var countEl = document.getElementById('resultCount');
+    var paginationEl = document.getElementById('resultPagination');
+    var batchBar = document.getElementById('batchBar');
+
+    if (allResults.length === 0) {
+        grid.innerHTML = '<div class="result-empty"><div class="empty-icon"><i class="layui-icon layui-icon-about" style="font-size:56px;"></i></div><p class="empty-text">未采集到数据，请尝试其他关键词</p></div>';
+        countEl.textContent = '';
+        paginationEl.style.display = 'none';
+        batchBar.style.display = 'none';
+        return;
+    }
+
+    countEl.textContent = '共 ' + allResults.length + ' 条';
+    batchBar.style.display = 'flex';
+
+    var totalPages = Math.ceil(allResults.length / resultPageSize);
+    var start = (resultPage - 1) * resultPageSize;
+    var end = Math.min(start + resultPageSize, allResults.length);
+    var pageResults = allResults.slice(start, end);
+
+    var globalIdxBase = (resultPage - 1) * resultPageSize;
+
+    var html = '';
+    for (var i = 0; i < pageResults.length; i++) {
+        var item = pageResults[i];
+        var gIdx = globalIdxBase + i;
+        html += '<div class="result-card" id="rcard-' + gIdx + '" onclick="toggleCardCheck(' + gIdx + ', event)">';
+        html += '<input type="checkbox" class="card-checkbox" id="cb-' + gIdx + '" ' +
+                'onclick="event.stopPropagation(); toggleCardByCheckbox(' + gIdx + ')" ' +
+                'title="选择此项">';
+        html += '<div class="card-title">' + escapeHtml(item.title || '无标题') + '</div>';
+        if (item.summary) {
+            html += '<div class="card-summary">' + escapeHtml(item.summary) + '</div>';
+        }
+        html += '<div class="card-meta">';
+        html += '<span>' + escapeHtml(item.source || '') + '</span>';
+        if (item.source_name) {
+            html += '<span class="card-source-badge">' + escapeHtml(item.source_name) + '</span>';
+        }
+        html += '<div style="flex:1;"></div>';
+        html += '<a href="' + (item.url || '#') + '" target="_blank" onclick="event.stopPropagation();" style="font-size:11px;color:#1e9fff;text-decoration:none;">查看原文 &#8599;</a>';
+        html += '</div></div>';
+    }
+    grid.innerHTML = html;
+
+    // 同步当前页勾选状态
+    updateCurrentPageChecks();
+
+    // C区底部分页
+    if (totalPages > 1) {
+        var pHtml = '';
+        pHtml += '<button class="rpage-btn" ' + (resultPage <= 1 ? 'disabled' : '') +
+                 ' onclick="goResultPage(' + (resultPage - 1) + ')">‹ 上一页</button>';
+        for (var p = 1; p <= totalPages; p++) {
+            pHtml += '<button class="rpage-btn' + (p === resultPage ? ' active' : '') +
+                     '" onclick="goResultPage(' + p + ')">' + p + '</button>';
+        }
+        pHtml += '<button class="rpage-btn" ' + (resultPage >= totalPages ? 'disabled' : '') +
+                 ' onclick="goResultPage(' + (resultPage + 1) + ')">下一页 ›</button>';
+        pHtml += '<span class="rpage-info">共 ' + allResults.length + ' 条 / ' + totalPages + ' 页</span>';
+        paginationEl.innerHTML = pHtml;
+        paginationEl.style.display = 'flex';
+    } else {
+        paginationEl.style.display = 'none';
+    }
+
+    updateBatchBar();
+}
+
+// ========== 批量选择逻辑 ==========
+var selectedResultIndices = {};  // {globalIdx: true}
+
+function toggleCardCheck(idx, event) {
+    if (event.target.tagName === 'A') return; // 点击链接不触发
+    var cb = document.getElementById('cb-' + idx);
+    if (cb) {
+        cb.checked = !cb.checked;
+        toggleCardByCheckbox(idx);
+    }
+}
+
+function toggleCardByCheckbox(idx) {
+    var cb = document.getElementById('cb-' + idx);
+    var card = document.getElementById('rcard-' + idx);
+    if (cb && cb.checked) {
+        selectedResultIndices[idx] = true;
+        if (card) card.classList.add('selected');
+    } else {
+        delete selectedResultIndices[idx];
+        if (card) card.classList.remove('selected');
+    }
+    updateBatchBar();
+}
+
+function toggleSelectAll(selectAllCb) {
+    var start = (resultPage - 1) * resultPageSize;
+    var end = Math.min(start + resultPageSize, allResults.length);
+
+    for (var i = start; i < end; i++) {
+        var cb = document.getElementById('cb-' + i);
+        if (selectAllCb.checked) {
+            selectedResultIndices[i] = true;
+            if (cb) cb.checked = true;
+            var card = document.getElementById('rcard-' + i);
+            if (card) card.classList.add('selected');
+        } else {
+            delete selectedResultIndices[i];
+            if (cb) cb.checked = false;
+            var card = document.getElementById('rcard-' + i);
+            if (card) card.classList.remove('selected');
+        }
+    }
+    updateBatchBar();
+}
+
+function updateCurrentPageChecks() {
+    var start = (resultPage - 1) * resultPageSize;
+    var end = Math.min(start + resultPageSize, allResults.length);
+
+    var allChecked = true;
+    for (var i = start; i < end; i++) {
+        var cb = document.getElementById('cb-' + i);
+        var card = document.getElementById('rcard-' + i);
+        if (selectedResultIndices[i]) {
+            if (cb) cb.checked = true;
+            if (card) card.classList.add('selected');
+        } else {
+            allChecked = false;
+        }
+    }
+
+    var selAllCb = document.getElementById('selectAllCheckbox');
+    if (selAllCb) selAllCb.checked = allChecked && end > start;
+}
+
+function updateBatchBar() {
+    var count = Object.keys(selectedResultIndices).length;
+    document.getElementById('selectedCount').textContent = count;
+    var btn = document.getElementById('batchSaveBtn');
+    btn.disabled = (count === 0);
+    // 更新全选框
+    var start = (resultPage - 1) * resultPageSize;
+    var end = Math.min(start + resultPageSize, allResults.length);
+    var allChecked = true;
+    for (var i = start; i < end; i++) {
+        if (!selectedResultIndices[i]) { allChecked = false; break; }
+    }
+    var selAllCb = document.getElementById('selectAllCheckbox');
+    if (selAllCb) selAllCb.checked = allChecked && end > start;
+}
+
+function batchSaveToWarehouse() {
+    var indices = Object.keys(selectedResultIndices);
+    if (indices.length === 0) {
+        layer.msg('请先选择要保存的数据', {icon: 2});
+        return;
+    }
+
+    var items = [];
+    var keyword = document.getElementById('searchKeyword').value.trim();
+    for (var i = 0; i < indices.length; i++) {
+        var idx = parseInt(indices[i]);
+        if (allResults[idx]) {
+            var clone = JSON.parse(JSON.stringify(allResults[idx]));
+            clone.keyword = keyword;
+            items.push(clone);
+        }
+    }
+
+    var loadIdx = layer.load(1);
+    layui.$.post('/admin/data-warehouse', {
+        action: 'batch_save',
+        items: JSON.stringify(items),
+        _xsrf: xsrfToken
+    }, function(res) {
+        layer.close(loadIdx);
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (r.success) {
+            layer.msg(r.message, {icon: 1});
+            // 清除选择
+            selectedResultIndices = {};
+            renderResults();
+        } else {
+            layer.msg(r.message, {icon: 2});
+        }
+    });
+}
+
+function goResultPage(page) {
+    resultPage = page;
+    renderResults();
+    document.getElementById('sectionC').scrollTop = 0;
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    var div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+// ========== 回车键触发采集 ==========
+document.getElementById('searchKeyword').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { doCollect(); }
+});
+</script>
+</body>
+</html>

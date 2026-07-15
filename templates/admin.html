@@ -1,0 +1,25 @@
+{% extends "admin/layout.html" %}
+{% block admin_head %}
+<style>
+.page-header { margin-bottom: 28px; }
+.page-header h2 { font-size: 24px; font-weight: 700; color: #1e293b; }
+.page-header .page-subtitle { font-size: 14px; color: #94a3b8; margin-top: 4px; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.stat-card { background: #fff; border-radius: 8px; padding: 28px; border: 1px solid #e2e8f0; transition: all 0.2s; cursor: pointer; text-decoration: none; color: inherit; display: block; }
+.stat-card:hover { border-color: #6366f1; box-shadow: 0 4px 12px rgba(0,0,0,0.08); transform: translateY(-2px); }
+.stat-card .card-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 10px; margin-bottom: 16px; font-size: 22px; background: #f0fdf4; }
+.stat-card h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+.stat-card p { font-size: 13px; color: #94a3b8; line-height: 1.5; }
+</style>
+{% end %}
+{% block admin_content %}
+<div class="page-header"><h2>系统管理仪表盘</h2><p class="page-subtitle">欢迎回到瞭望系统 Foresee 管理平台</p></div>
+<div class="stats-grid">
+    <a href="/admin/user" class="stat-card"><div class="card-icon">👤</div><h3>用户管理中心</h3><p>统一管理平台账户体系</p></a>
+    <a href="/admin/role" class="stat-card"><div class="card-icon">🛡️</div><h3>角色管理中心</h3><p>管理系统角色与权限分配</p></a>
+    <a href="/admin/function" class="stat-card"><div class="card-icon">⚙️</div><h3>功能管理中心</h3><p>配置系统功能模块</p></a>
+    <a href="/admin/menu" class="stat-card"><div class="card-icon">📋</div><h3>菜单管理中心</h3><p>为不同角色配置可见菜单</p></a>
+    <a href="/admin/digital-employee" class="stat-card"><div class="card-icon">🤖</div><h3>数字员工中心</h3><p>管理平台型 AI 数字员工</p></a>
+    <a href="/chat" class="stat-card"><div class="card-icon" style="background:#eef2ff">💬</div><h3>AI 智能对话</h3><p>与大模型对话，@提及数字员工即可调用</p></a>
+</div>
+{% end %}

@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瞭望系统 · 数字员工管理</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/css/layui.css">
+    <script src="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/layui.js"></script>
+    <style>
+        :root {
+            --bg-deep: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f1f5f9;
+            --border-subtle: #e2e8f0;
+            --accent: #4f46e5;
+            --accent-soft: rgba(79, 70, 229, 0.1);
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --gradient-brand: linear-gradient(135deg, #4f46e5, #8b5cf6);
+            --gradient-cool: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            --green: #22c55e;
+            --amber: #f59e0b;
+            --llm-color: #8b5cf6;
+            --api-color: #3b82f6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Inter", "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .page-wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px 20px;
+        }
+
+        /* ========== 顶部标题栏 ========== */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+            padding: 0 4px;
+        }
+        .page-header .title-group {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .page-header .title-icon {
+            width: 48px; height: 48px;
+            border-radius: 14px;
+            background: var(--gradient-brand);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 8px 24px rgba(79,70,229,0.3);
+        }
+        .page-header h1 {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #1e293b 30%, #475569);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .page-header .subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        .page-header .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            height: 40px;
+            padding: 0 22px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: var(--gradient-brand);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(79,70,229,0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 28px rgba(79,70,229,0.4);
+        }
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+        }
+        .btn-ghost:hover {
+            background: rgba(0,0,0,0.02);
+            border-color: #cbd5e1;
+            color: var(--text-primary);
+        }
+        .btn-success {
+            background: var(--green);
+            color: #fff;
+        }
+        .btn-success:hover {
+            background: #16a34a;
+        }
+
+        /* ========== 统计摘要条 ========== */
+        .stats-bar {
+            display: flex;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .stat-chip {
+            flex: 1;
+            padding: 16px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .stat-chip .sc-icon {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .sc-icon.total { background: rgba(79,70,229,0.15); color: var(--accent); }
+        .sc-icon.llm { background: rgba(139,92,246,0.15); color: var(--llm-color); }
+        .sc-icon.api { background: rgba(59,130,246,0.15); color: var(--api-color); }
+        .sc-icon.active { background: rgba(34,197,94,0.15); color: var(--green); }
+        .stat-chip .sc-info { display: flex; flex-direction: column; }
+        .stat-chip .sc-value { font-size: 22px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.5px; }
+        .stat-chip .sc-label { font-size: 12px; color: var(--text-muted); }
+
+        /* ========== 筛选栏 ========== */
+        .filter-bar {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .filter-item label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        .filter-item input, .filter-item select {
+            height: 36px;
+            padding: 0 12px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .filter-item input:focus, .filter-item select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+        }
+        .filter-btns {
+            margin-left: auto;
+            display: flex;
+            gap: 8px;
+        }
+
+        /* ========== 卡片网格 ========== */
+        .emp-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+            gap: 20px;
+        }
+        .emp-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        .emp-card:hover {
+            border-color: #cbd5e1;
+            transform: translateY(-4px);
+            box-shadow: 0 16px 48px rgba(0,0,0,0.08), 0 0 0 1px rgba(79,70,229,0.1);
+        }
+        .emp-card.disabled { opacity: 0.5; }
+
+        /* 卡片类型标识条 */
+        .emp-card .card-accent {
+            height: 3px;
+            width: 100%;
+            flex-shrink: 0;
+        }
+        .emp-card .card-accent.llm_based { background: var(--gradient-brand); }
+        .emp-card .card-accent.api_based { background: var(--gradient-cool); }
+
+        .card-body { padding: 16px 18px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .card-name {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.3px;
+        }
+        .card-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+        .badge {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .badge-llm { background: rgba(139,92,246,0.12); color: var(--llm-color); }
+        .badge-api { background: rgba(59,130,246,0.12); color: var(--api-color); }
+        .badge-active { background: rgba(34,197,94,0.12); color: var(--green); }
+        .badge-inactive { background: rgba(139,148,168,0.12); color: var(--text-muted); }
+
+        .card-type-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .card-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* 配置信息区域 */
+        .card-config {
+            background: rgba(0,0,0,0.03);
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        .config-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 4px 0;
+            gap: 16px;
+        }
+        .config-label { color: var(--text-muted); }
+        .config-value { font-family: "SF Mono", monospace; color: var(--text-primary); }
+
+        /* 卡片操作区 */
+        .card-actions {
+            display: flex;
+            gap: 6px;
+            border-top: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+        }
+        .ca-btn {
+            flex: 1;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .ca-btn:hover { background: rgba(0,0,0,0.04); border-color: #cbd5e1; color: var(--text-primary); }
+        .ca-btn.primary:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+        .ca-btn.success:hover { background: rgba(34,197,94,0.08); border-color: var(--green); color: var(--green); }
+        .ca-btn.danger:hover { background: rgba(225,29,72,0.08); border-color: #ef4444; color: #ef4444; }
+
+        /* 空状态 */
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 80px 20px;
+        }
+        .empty-state .es-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+        .empty-state .es-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        .empty-state .es-desc { font-size: 13px; color: var(--text-muted); }
+
+        /* ========== 弹窗表单 ========== */
+        .form-modal {
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .fd-group { margin-bottom: 16px; }
+        .fd-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 6px;
+        }
+        .fd-input, .fd-select, .fd-textarea {
+            width: 100%;
+            height: 42px;
+            padding: 0 14px;
+            background: rgba(0,0,0,0.02);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .fd-textarea {
+            height: 100px;
+            padding: 12px 14px;
+            resize: vertical;
+            font-family: "SF Mono", monospace;
+            font-size: 12px;
+        }
+        .fd-input:focus, .fd-select:focus, .fd-textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+            background: rgba(79,70,229,0.02);
+        }
+        .fd-select {
+            appearance: none;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238b94a8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 12px center;
+            background-repeat: no-repeat;
+            background-size: 20px;
+            padding-right: 40px;
+        }
+        .fd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+        .type-section {
+            border: 1px dashed var(--border-subtle);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 12px 0;
+        }
+        .type-section.hidden { display: none; }
+        .type-section .ts-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .ts-icon.llm { color: var(--llm-color); }
+        .ts-icon.api { color: var(--api-color); }
+
+        .fd-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 24px;
+            justify-content: flex-end;
+        }
+        .fd-actions button {
+            height: 40px;
+            padding: 0 28px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+        .fd-actions .btn-save { background: var(--gradient-brand); color: #fff; }
+        .fd-actions .btn-cancel {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+        }
+
+        /* 分页器 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 24px;
+        }
+        .page-item {
+            height: 36px;
+            min-width: 36px;
+            padding: 0 12px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+        .page-item:hover:not(.disabled) {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+        }
+        .page-item.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .page-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .page-info {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 1000px) {
+            .emp-grid { grid-template-columns: 1fr; }
+            .stats-bar { flex-wrap: wrap; }
+            .stat-chip { flex: 1 1 calc(50% - 7px); }
+        }
+        @media (max-width: 768px) {
+            .filter-bar { flex-direction: column; align-items: stretch; }
+            .filter-btns { margin-left: 0; }
+            .fd-row { grid-template-columns: 1fr; }
+        }
+    
+        .btn-upload { height: 36px; padding: 0 16px; border: 1px solid #e2e8f0; background: #fff; border-radius: 8px; font-size: 13px; cursor: pointer; color: #475569; transition: all .15s; }
+        .btn-upload:hover { border-color: #6366f1; color: #6366f1; }
+        .md-file-item { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: #f1f5f9; border-radius: 6px; font-size: 12px; color: #475569; margin: 4px; }
+        .md-file-item .del { cursor: pointer; color: #dc2626; font-size: 14px; font-weight: 700; }
+
+    </style>
+</head>
+<body>
+<div class="page-wrapper">
+    <!-- 顶部 -->
+    <div class="page-header">
+        <div class="title-group">
+            <div class="title-icon">&#129302;</div>
+            <div>
+                <h1>数字员工管理</h1>
+                <div class="subtitle">AI 驱动的智能自动化员工 · LLM-based & API-based 双模式支持</div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-primary" onclick="showCreateForm()">
+                <i class="layui-icon layui-icon-addition"></i> 创建数字员工
+            </button>
+        </div>
+    </div>
+
+    <!-- 统计摘要 -->
+    <div class="stats-bar" id="statsBar">
+        <div class="stat-chip">
+            <div class="sc-icon total">&#128101;</div>
+            <div class="sc-info">
+                <span class="sc-value" id="statTotal">{{ stats['total'] }}</span>
+                <span class="sc-label">数字员工总数</span>
+            </div>
+        </div>
+        <div class="stat-chip">
+            <div class="sc-icon llm">&#9883;</div>
+            <div class="sc-info">
+                <span class="sc-value" id="statLLM">{{ stats['llm_based'] }}</span>
+                <span class="sc-label">LLM-based 类型</span>
+            </div>
+        </div>
+        <div class="stat-chip">
+            <div class="sc-icon api">&#128268;</div>
+            <div class="sc-info">
+                <span class="sc-value" id="statAPI">{{ stats['api_based'] }}</span>
+                <span class="sc-label">API-based 类型</span>
+            </div>
+        </div>
+        <div class="stat-chip">
+            <div class="sc-icon active">&#9733;</div>
+            <div class="sc-info">
+                <span class="sc-value" id="statActive">{{ stats['active'] }}</span>
+                <span class="sc-label">已启用</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 筛选栏 -->
+    <div class="filter-bar">
+        <div class="filter-item">
+            <label>&#128269; 搜索</label>
+            <input type="text" id="searchKeyword" placeholder="输入名称或描述..." value="{{ current_keyword }}">
+        </div>
+        <div class="filter-item">
+            <label>&#9776; 类型</label>
+            <select id="filterType">
+                <option value="">全部类型</option>
+                <option value="llm_based" {% if current_type == 'llm_based' %}selected{% end %}>LLM-based</option>
+                <option value="api_based" {% if current_type == 'api_based' %}selected{% end %}>API-based</option>
+            </select>
+        </div>
+        <div class="filter-btns">
+            <button class="btn btn-ghost" onclick="applyFilters()">&#128269; 筛选</button>
+            <button class="btn btn-ghost" onclick="resetFilters()">&#x21bb; 重置</button>
+        </div>
+    </div>
+
+    <!-- 员工卡片网格 -->
+    <div class="emp-grid" id="empGrid">
+        {% for emp in employees %}
+        <div class="emp-card{{ ' disabled' if emp['status'] == 0 else '' }}" id="card-{{ emp['id'] }}">
+            <div class="card-accent {{ emp['type'] }}"></div>
+            <div class="card-body">
+                <!-- 顶部：名称 + 标签 -->
+                <div class="card-top">
+                    <span class="card-name">{{ emp['name'] }}</span>
+                    <div class="card-badges">
+                        <span class="badge badge-{{ emp['type'] }}">{{ 'LLM-based' if emp['type'] == 'llm_based' else 'API-based' }}</span>
+                        <span class="badge badge-active"{% if emp['status'] == 1 %}{% end %} style="display:none"{% if emp['status'] != 1 %}{% end %}>运行中</span>
+                        <span class="badge badge-inactive"{% if emp['status'] == 0 %}{% end %} style="display:none"{% if emp['status'] != 0 %}{% end %}>已停用</span>
+                    </div>
+                </div>
+
+                <!-- 类型信息 -->
+                <div class="card-type-info">
+                    {% if emp['type'] == 'llm_based' %}
+                        <span>&#9883; {{ emp['llm_model_name'] or '未配置模型' }}</span>
+                        {% if emp['llm_skill'] %}<span>&#128269; {{ emp['llm_skill'].split(',')[0] }}</span>{% end %}
+                    {% else %}
+                        <span>&#128268; {{ emp['api_url'][:40] if emp['api_url'] else '未配置 API' }}...</span>
+                        <span>{{ emp['api_method'] }}</span>
+                    {% end %}
+                </div>
+
+                <!-- 描述 -->
+                {% if emp['description'] %}
+                <div class="card-desc">{{ emp['description'] }}</div>
+                {% end %}
+
+                <!-- 配置信息 -->
+                <div class="card-config">
+                    <div class="config-row">
+                        <span class="config-label">优先级</span>
+                        <span class="config-value">{{ emp['priority'] }}</span>
+                    </div>
+                    <div class="config-row">
+                        <span class="config-label">更新</span>
+                        <span class="config-value">{{ emp['updated_at'] }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="card-actions">
+                {% if emp['type'] == 'llm_based' %}
+                <button class="ca-btn primary" onclick="testLLM({{ emp['id'] }})" title="测试 LLM">&#9658; 测试</button>
+                {% else %}
+                <button class="ca-btn success" onclick="testAPI({{ emp['id'] }})" title="测试 API">&#128268; 测试</button>
+                {% end %}
+                <button class="ca-btn" onclick="showEditForm({{ emp['id'] }})" title="编辑">&#9998;</button>
+                <button class="ca-btn"{% if emp['status'] == 1 %} onclick="toggleStatus({{ emp['id'] }})"{% else %} style="opacity:0.3;cursor:not-allowed;"{% end %}>
+                    {{ '&#9724;' if emp['status'] == 1 else '&#9723;' }}
+                </button>
+                <button class="ca-btn danger" onclick="deleteEmployee({{ emp['id'] }})" title="删除">&#10005;</button>
+            </div>
+        </div>
+        {% end %}
+        
+        {% if not employees %}
+        <div class="empty-state">
+            <div class="es-icon">&#128102;</div>
+            <div class="es-title">暂无数字员工</div>
+            <div class="es-desc">点击右上角「创建数字员工」开始配置您的第一个 AI 数字员工</div>
+        </div>
+        {% end %}
+    </div>
+
+    <!-- 分页器 -->
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        {% set start_page = max(1, current_page - 2) %}
+        {% set end_page = min(total_pages, current_page + 2) %}
+        
+        <div class="page-item{{ ' disabled' if current_page <= 1  else ''}}" onclick="navigatePage({{ current_page - 1 }})">«</div>
+        <div class="page-item{{ ' disabled' if start_page <= 1  else ''}}" onclick="navigatePage(1)">1</div>
+        
+        {% if start_page > 2 %}
+        <div class="page-item disabled">...</div>
+        {% end %}
+        
+        {% for i in range(start_page, end_page + 1) %}
+        {% if i == current_page %}
+        <div class="page-item active">{{ i }}</div>
+        {% else %}
+        <div class="page-item" onclick="navigatePage({{ i }})">{{ i }}</div>
+        {% end %}
+        {% end %}
+        
+        {% if end_page < total_pages %}
+        <div class="page-item disabled">...</div>
+        <div class="page-item{{ ' disabled' if end_page >= total_pages  else ''}}" onclick="navigatePage({{ total_pages }})">{{ total_pages }}</div>
+        {% end %}
+        
+        <div class="page-item{{ ' disabled' if current_page >= total_pages  else ''}}" onclick="navigatePage({{ current_page + 1 }})">»</div>
+        
+        <div class="page-info">第 {{ current_page }} / {{ total_pages }} 页</div>
+    </div>
+    {% end %}
+</div>
+
+<script>
+var xsrfToken = "{{ xsrf_token }}";
+
+// ========== 渲染 ==========
+function render(data) {
+    // 页面数据已在服务端渲染，JS 用于后续动态更新
+}
+
+// ========== 创建表单 ==========
+function buildForm(employee = null) {
+    var isEdit = !!employee;
+    var type = employee ? employee.type : 'llm_based';
+
+    var html = '<div class="form-modal" style="padding:24px;">';
+    html += '<h3 style="margin-bottom:20px;font-size:17px;font-weight:700;color:' + (isEdit ? 'var(text-primary)' : 'var(text-primary)') + '">' + 
+             (isEdit ? '编辑数字员工' : '创建数字员工') + '</h3>';
+
+    if (isEdit) html += '<input type="hidden" id="fd-id" value="' + employee.id + '">';
+
+    // 基本信息
+    html += '<div class="fd-group"><label class="fd-label">名称 *</label>';
+    html += '<input class="fd-input" id="fd-name" value="' + escapeAttr(employee ? employee.name : '') + '" placeholder="如：市场调研助手"></div>';
+
+    html += '<div class="fd-row">';
+    html += '<div class="fd-group"><label class="fd-label">类型 *</label>';
+    html += '<select class="fd-select" id="fd-type" onchange="toggleTypeSection()">';
+    html += '<option value="llm_based"' + (type === 'llm_based' ? ' selected' : '') + '>LLM-based</option>';
+    html += '<option value="api_based"' + (type === 'api_based' ? ' selected' : '') + '>API-based</option>';
+    html += '</select></div>';
+    html += '<div class="fd-group"><label class="fd-label">优先级</label>';
+    html += '<input class="fd-input" id="fd-priority" type="number" value="' + (employee ? employee.priority : 0) + '" min="0" max="100"></div>';
+    html += '</div>';
+
+    html += '<div class="fd-group"><label class="fd-label">描述</label>';
+    html += '<textarea class="fd-textarea" id="fd-description" placeholder="数字员工的职责描述...">' + escapeHtml(employee ? employee.description || '' : '') + '</textarea></div>';
+
+    // LLM-based 配置
+    html += '<div class="type-section' + (type === 'llm_based' ? '' : ' hidden') + '" id="section-llm">';
+    html += '<div class="ts-icon llm">&#9883;</div>LLM-based 配置';
+    html += '<div class="fd-row">';
+    html += '<div class="fd-group"><label class="fd-label">模型名称 *</label>';
+    html += '<input class="fd-input" id="fd-llm-model" value="' + escapeAttr(employee ? employee.llm_model_name || '' : '') + '" placeholder="如：gpt-4o"></div>';
+    html += '<div class="fd-group"><label class="fd-label">API Base URL *</label>';
+    html += '<input class="fd-input" id="fd-llm-api-base" value="' + escapeAttr(employee ? employee.llm_api_base || '' : '') + '" placeholder="https://api.openai.com/v1"></div>';
+    html += '</div>';
+
+    html += '<div class="fd-group"><label class="fd-label">API Key *</label>';
+    html += '<input class="fd-input" id="fd-llm-api-key" type="password" value="' + (employee ? employee.llm_api_key_masked || '' : '') + '" placeholder="sk-..."></div>';
+
+    html += '<div class="fd-group"><label class="fd-label">System Prompt *</label>';
+    html += '<textarea class="fd-textarea" id="fd-llm-prompt" placeholder="你的角色是...">' + escapeHtml(employee ? employee.llm_prompt || '' : '') + '</textarea></div>';
+    html += '<div class="fd-group"><label class="fd-label">Prompt\u8865\u5145 (.md\u6587\u4ef6) <span style="font-weight:400;color:#94a3b8;font-size:11px;">\u4e0a\u4f20.md\u6587\u4ef6\u5185\u5bb9\u5c06\u81ea\u52a8\u8ffd\u52a0\u5230Prompt</span></label>';
+    html += '<div style="display:flex;gap:8px;margin-bottom:8px;">';
+    html += '<input type="file" id="fd-md-file" accept=".md" style="display:none;" onchange="uploadMdFile()">';
+    html += '<button type="button" class="btn-upload" onclick="document.getElementById(\'fd-md-file\').click()">\ud83d\udcc4 \u9009\u62e9.md\u6587\u4ef6</button>';
+    html += '<button type="button" class="btn-upload" onclick="loadMdList()">\ud83d\udccb \u5237\u65b0\u5217\u8868</button>';
+    html += '<span id="fd-upload-status" style="font-size:12px;color:#94a3b8;line-height:36px;"></span>';
+    html += '</div>';
+    html += '<div id="fd-md-list"></div>';
+    html += '</div>';
+
+    html += '<div class="fd-group"><label class="fd-label">Skills (逗号分隔)</label>';
+    html += '<input class="fd-input" id="fd-llm-skill" value="' + escapeAttr(employee ? employee.llm_skill || '' : '') + '" placeholder="market_analysis,sentiment_analysis"></div>';
+
+    html += '<div class="fd-group"><label class="fd-label">Crawl4AI 配置 (JSON)</label>';
+    html += '<textarea class="fd-textarea" id="fd-llm-crawl4ai" placeholder=\'{"proxy": "...", "headers": {...}}\'>' + 
+             escapeHtml(employee ? (employee.llm_crawl4ai_config || '{}') : '{}') + '</textarea></div>';
+    html += '</div>';
+
+    // API-based 配置
+    html += '<div class="type-section' + (type === 'api_based' ? '' : ' hidden') + '" id="section-api">';
+    html += '<div class="ts-icon api">&#128268;</div>API-based 配置';
+    html += '<div class="fd-group"><label class="fd-label">API URL *</label>';
+    html += '<input class="fd-input" id="fd-api-url" value="' + escapeAttr(employee ? employee.api_url || '' : '') + '" placeholder="https://api.example.com/v1/data"></div>';
+
+    html += '<div class="fd-row">';
+    html += '<div class="fd-group"><label class="fd-label">Method</label>';
+    html += '<select class="fd-select" id="fd-api-method">';
+    ['GET', 'POST', 'PUT', 'DELETE'].forEach(function(m) {
+        html += '<option value="' + m + '"' + (employee && employee.api_method === m ? ' selected' : '') + '>' + m + '</option>';
+    });
+    html += '</select></div>';
+    html += '<div class="fd-group"><label class="fd-label">请求头 (JSON)</label>';
+    html += '<textarea class="fd-textarea" id="fd-api-headers" style="height:80px;" placeholder=\'{\\"Authorization\\": \\"Bearer ...\"}\'>' + 
+             escapeHtml(employee ? (employee.api_headers || '{}') : '{}') + '</textarea></div>';
+    html += '</div>';
+
+    html += '<div class="fd-group"><label class="fd-label">请求模板</label>';
+    html += '<textarea class="fd-textarea" id="fd-api-request" placeholder=\'{\\"city\\": "{city}\"}\'>' + 
+             escapeHtml(employee ? (employee.api_request_template || '') : '') + '</textarea></div>';
+
+    html += '<div class="fd-group"><label class="fd-label">响应解析器 (JS 代码)</label>';
+    html += '<textarea class="fd-textarea" id="fd-api-parser" style="height:60px;font-size:11px;" placeholder=\'function(data) { return data.result; }\'>' + 
+             escapeHtml(employee ? (employee.api_response_parser || '') : '') + '</textarea></div>';
+    html += '</div>';
+
+    // 状态
+    html += '<div class="fd-row">';
+    html += '<div class="fd-group"><label class="fd-label">状态</label>';
+    html += '<select class="fd-select" id="fd-status">';
+    html += '<option value="1"' + (employee && employee.status === 1 ? ' selected' : '') + '>启用</option>';
+    html += '<option value="0"' + (employee && employee.status === 0 ? ' selected' : '') + '>停用</option>';
+    html += '</select></div>';
+    html += '<div></div>';
+    html += '</div>';
+
+    // 操作按钮
+    html += '<div class="fd-actions">';
+    html += '<button class="btn-cancel" onclick="layer.closeAll()">取消</button>';
+    html += '<button class="btn-save" onclick="submitForm()">保存</button>';
+    html += '</div></div>';
+
+    return html;
+}
+
+function showCreateForm() {
+    layer.open({
+        type: 1,
+        title: '',
+        area: ['700px', '750px'],
+        shadeClose: false,
+        skin: 'layui-layer-dialog',
+        content: buildForm(null),
+        success: function() { applyLayerStyle(this[0]); toggleTypeSection(); }
+    });
+}
+
+function showEditForm(id) {
+    layui.$.ajax({
+        url: '/admin/digital-employee/detail',
+        method: 'GET',
+        data: { id: id },
+        dataType: 'json',
+        success: function(res) {
+            if (res.success) {
+                layer.open({
+                    type: 1,
+                    title: '',
+                    area: ['700px', '750px'],
+                    shadeClose: false,
+                    skin: 'layui-layer-dialog',
+                    content: buildForm(res.employee),
+                    success: function() { applyLayerStyle(this[0]); toggleTypeSection(); }
+                });
+            } else {
+                layer.msg(res.message, { icon: 2 });
+            }
+        },
+        error: function() {
+            layer.msg('获取详情失败', { icon: 2 });
+        }
+    });
+}
+
+function submitForm() {
+    var id = document.getElementById('fd-id') ? document.getElementById('fd-id').value : '';
+    var name = document.getElementById('fd-name').value.trim();
+    var type = document.getElementById('fd-type').value;
+    var description = document.getElementById('fd-description').value.trim();
+    var priority = parseInt(document.getElementById('fd-priority').value) || 0;
+    var status = parseInt(document.getElementById('fd-status').value);
+
+    if (!name) {
+        layer.msg('请填写名称', { icon: 2 });
+        return;
+    }
+
+    var data = {
+        action: id ? 'update' : 'create',
+        id: id,
+        name: name,
+        type: type,
+        description: description,
+        priority: priority,
+        status: status,
+        _xsrf: xsrfToken
+    };
+
+    if (type === 'llm_based') {
+        data.llm_model_name = document.getElementById('fd-llm-model').value.trim();
+        data.llm_api_base = document.getElementById('fd-llm-api-base').value.trim();
+        data.llm_api_key = document.getElementById('fd-llm-api-key').value.trim();
+        data.llm_prompt = document.getElementById('fd-llm-prompt').value.trim();
+        data.llm_skill = document.getElementById('fd-llm-skill').value.trim();
+        try {
+            data.llm_crawl4ai_config = JSON.parse(document.getElementById('fd-llm-crawl4ai').value || '{}');
+        } catch(e) {
+            layer.msg('Crawl4AI 配置必须是有效的 JSON', { icon: 2 });
+            return;
+        }
+    } else {
+        data.api_url = document.getElementById('fd-api-url').value.trim();
+        data.api_method = document.getElementById('fd-api-method').value;
+        try {
+            data.api_headers = JSON.parse(document.getElementById('fd-api-headers').value || '{}');
+        } catch(e) {
+            layer.msg('请求头必须是有效的 JSON', { icon: 2 });
+            return;
+        }
+        data.api_request_template = document.getElementById('fd-api-request').value.trim();
+        data.api_response_parser = document.getElementById('fd-api-parser').value.trim();
+    }
+
+    var loadIdx = layer.load(1);
+    layui.$.ajax({
+        url: '/admin/digital-employee/crud',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(data),
+        success: function(res) {
+            layer.close(loadIdx);
+            var r = typeof res === 'string' ? JSON.parse(res) : res;
+            if (r.success) {
+                layer.msg(r.message, { icon: 1 }, function() { location.reload(); });
+            } else {
+                layer.msg(r.message, { icon: 2 });
+            }
+        },
+        error: function(xhr) {
+            layer.close(loadIdx);
+            layer.msg('保存失败 (HTTP ' + xhr.status + ')', { icon: 2 });
+        }
+    });
+}
+
+// ========== 类型切换 ==========
+function toggleTypeSection() {
+    var type = document.getElementById('fd-type').value;
+    if (type === 'llm_based') {
+        document.getElementById('section-llm').classList.remove('hidden');
+        document.getElementById('section-api').classList.add('hidden');
+    } else {
+        document.getElementById('section-llm').classList.add('hidden');
+        document.getElementById('section-api').classList.remove('hidden');
+    }
+}
+
+// ========== CRUD 操作 ==========
+function deleteEmployee(id) {
+    layer.confirm('确定要删除该数字员工吗？此操作不可恢复。', {
+        icon: 3,
+        title: '确认删除',
+        skin: 'layui-layer-dialog'
+    }, function(index) {
+        layui.$.ajax({
+            url: '/admin/digital-employee/crud',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ action: 'delete', id: id, _xsrf: xsrfToken }),
+            success: function(res) {
+                var r = typeof res === 'string' ? JSON.parse(res) : res;
+                if (r.success) {
+                    layer.close(index);
+                    layer.msg(r.message, { icon: 1 }, function() { location.reload(); });
+                } else {
+                    layer.msg(r.message, { icon: 2 });
+                }
+            }
+        });
+    });
+}
+
+function toggleStatus(id) {
+    layui.$.ajax({
+        url: '/admin/digital-employee/crud',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ action: 'toggle_status', id: id, _xsrf: xsrfToken }),
+        success: function(res) {
+            var r = typeof res === 'string' ? JSON.parse(res) : res;
+            if (r.success) {
+                var card = document.getElementById('card-' + id);
+                if (card) {
+                    card.classList.toggle('disabled');
+                }
+                layer.msg(r.message, { icon: 1, time: 1500 });
+            } else {
+                layer.msg(r.message, { icon: 2 });
+            }
+        }
+    });
+}
+
+// ========== 测试 ==========
+function testLLM(id) {
+    layer.confirm('确定要测试此 LLM 数字员工吗？', {
+        icon: 3,
+        title: '测试 LLM',
+        skin: 'layui-layer-dialog'
+    }, function(index) {
+        layer.load(1);
+        layui.$.ajax({
+            url: '/admin/digital-employee/crud',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ action: 'test_llm', id: id, input: '你好，请介绍一下你自己', _xsrf: xsrfToken }),
+            success: function(res) {
+                layer.closeAll('loading');
+                var r = typeof res === 'string' ? JSON.parse(res) : res;
+                if (r.success) {
+                    layer.alert('<pre style="text-align:left;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">' + 
+                               escapeHtml(r.response || r.message) + '</pre>', {
+                        title: 'LLM 测试结果',
+                        area: ['500px', '300px'],
+                        skin: 'layui-layer-dialog'
+                    });
+                } else {
+                    layer.msg(r.message, { icon: 2 });
+                }
+            }
+        });
+        layer.close(index);
+    });
+}
+
+function testAPI(id) {
+    layer.confirm('确定要测试此 API 数字员工吗？', {
+        icon: 3,
+        title: '测试 API',
+        skin: 'layui-layer-dialog'
+    }, function(index) {
+        layer.load(1);
+        layui.$.ajax({
+            url: '/admin/digital-employee/crud',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ action: 'test_api', id: id, input: {}, _xsrf: xsrfToken }),
+            success: function(res) {
+                layer.closeAll('loading');
+                var r = typeof res === 'string' ? JSON.parse(res) : res;
+                if (r.success) {
+                    layer.alert('<pre style="text-align:left;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">' + 
+                               escapeHtml(r.response || r.message) + '</pre>', {
+                        title: 'API 测试结果',
+                        area: ['500px', '300px'],
+                        skin: 'layui-layer-dialog'
+                    });
+                } else {
+                    layer.msg(r.message, { icon: 2 });
+                }
+            }
+        });
+        layer.close(index);
+    });
+}
+
+// ========== 筛选和分页 ==========
+function applyFilters() {
+    var keyword = document.getElementById('searchKeyword').value.trim();
+    var type = document.getElementById('filterType').value;
+    var url = '/admin/digital-employee?keyword=' + encodeURIComponent(keyword) + 
+              '&type=' + encodeURIComponent(type) + '&page=1';
+    window.location.href = url;
+}
+
+function resetFilters() {
+    document.getElementById('searchKeyword').value = '';
+    document.getElementById('filterType').value = '';
+    window.location.href = '/admin/digital-employee';
+}
+
+function navigatePage(page) {
+    var keyword = document.getElementById('searchKeyword').value.trim();
+    var type = document.getElementById('filterType').value;
+    var url = '/admin/digital-employee?keyword=' + encodeURIComponent(keyword) + 
+              '&type=' + encodeURIComponent(type) + '&page=' + page;
+    window.location.href = url;
+}
+
+// ========== 工具函数 ==========
+function escapeHtml(s) {
+    if (!s) return '';
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+function escapeAttr(s) {
+    if (!s) return '';
+    return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function applyLayerStyle(element) {
+    setTimeout(function() {
+        var lyr = element.querySelector('.layui-layer-dialog');
+        if (lyr) {
+            lyr.style.background = '#ffffff';
+            lyr.style.border = '1px solid #e2e8f0';
+            lyr.style.borderRadius = '16px';
+            lyr.style.boxShadow = '0 24px 64px rgba(0,0,0,0.12)';
+        }
+        var titleEl = element.querySelector('.layui-layer-title');
+        if (titleEl) {
+            titleEl.style.background = '#ffffff';
+            titleEl.style.borderBottom = '1px solid #e2e8f0';
+            titleEl.style.color = '#1e293b';
+        }
+    }, 50);
+}
+
+function uploadMdFile() {
+    var fileInput = document.getElementById('fd-md-file');
+    var status = document.getElementById('fd-upload-status');
+    if (!fileInput.files || fileInput.files.length === 0) return;
+    var file = fileInput.files[0];
+    if (!file.name.endsWith('.md')) {
+        status.textContent = '\u8bf7\u9009\u62e9 .md \u683c\u5f0f\u7684\u6587\u4ef6';
+        return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        var content = e.target.result;
+        // Append content to prompt
+        var promptEl = document.getElementById('fd-llm-prompt');
+        if (promptEl) {
+            promptEl.value += '\n\n---\n## ' + file.name + ' \u5185\u5bb9\n' + content;
+            status.textContent = '\u5df2\u8ffd\u52a0 ' + file.name + ' \u5230 Prompt';
+        }
+        // If employee has an ID, upload to server
+        var empIdEl = document.getElementById('fd-id');
+        if (empIdEl && empIdEl.value) {
+            var formData = new FormData();
+            formData.append('id', empIdEl.value);
+            formData.append('md_files', file);
+            formData.append('_xsrf', xsrfToken);
+            layui.$.ajax({
+                url: '/admin/digital-employee/upload',
+                type: 'POST',
+                data: formData,
+                contentType: false,
+                processData: false,
+                success: function(res) {
+                    var r = typeof res === 'string' ? JSON.parse(res) : res;
+                    status.textContent = (status.textContent || '') + ' | ' + (r.message || '');
+                    loadMdList();
+                },
+                error: function() { }
+            });
+        }
+        fileInput.value = '';
+    };
+    reader.readAsText(file, 'UTF-8');
+}
+
+function loadMdList() {
+    var empIdEl = document.getElementById('fd-id');
+    if (!empIdEl || !empIdEl.value) return;
+    var listEl = document.getElementById('fd-md-list');
+    if (!listEl) return;
+    layui.$.post('/admin/digital-employee/crud', JSON.stringify({
+        action: 'get_md_list', id: empIdEl.value
+    }), function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (r.success && r.files && r.files.length > 0) {
+            var html = '<div style="margin-top:6px;">';
+            r.files.forEach(function(f) {
+                html += '<span class="md-file-item"><span>' + escapeHtml(f.name) + ' (' + f.size + '\u5b57)</span>';
+                html += '<span class="del" onclick="deleteMdFile(\'' + f.name.replace(/'/g, '') + '\')">\u2716</span></span>';
+            });
+            html += '</div>';
+            listEl.innerHTML = html;
+        } else {
+            listEl.innerHTML = '';
+        }
+    });
+}
+
+function deleteMdFile(filename) {
+    var empIdEl = document.getElementById('fd-id');
+    if (!empIdEl || !empIdEl.value) return;
+    layui.$.post('/admin/digital-employee/crud', JSON.stringify({
+        action: 'delete_md', id: empIdEl.value, filename: filename
+    }), function(res) {
+        var r = typeof res === 'string' ? JSON.parse(res) : res;
+        if (r.success) { loadMdList(); }
+    });
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瞭望系统 · 角色管理</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/css/layui.css">
+    <script src="https://cdn.jsdelivr.net/npm/layui@2.9.8/dist/layui.js"></script>
+    <style>
+        .page-container { padding: 20px; }
+        .page-toolbar { margin-bottom: 20px; }
+        .status-badge { padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+        .status-active { background: #e8f5e9; color: #2e7d32; }
+        .status-inactive { background: #ffebee; color: #c62828; }
+        .layui-tree-entry { height: 30px; line-height: 30px; }
+    </style>
+</head>
+<body>
+<div class="page-container">
+    <!-- 搜索区 -->
+    <div class="layui-card page-toolbar">
+        <div class="layui-card-body">
+            <form class="layui-form" lay-filter="searchForm">
+                <div class="layui-inline">
+                    <label class="layui-form-label">关键词</label>
+                    <div class="layui-input-inline">
+                        <input type="text" name="keyword" value="{{ keyword }}" placeholder="搜索角色名称/编码" class="layui-input">
+                    </div>
+                </div>
+                <div class="layui-inline">
+                    <button type="submit" class="layui-btn layui-btn-normal" lay-submit lay-filter="searchBtn">
+                        <i class="layui-icon layui-icon-search"></i> 搜索
+                    </button>
+                    <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                    <button type="button" class="layui-btn layui-btn-add" id="btnAdd">
+                        <i class="layui-icon layui-icon-addition"></i> 新增角色
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 列表区 -->
+    <div class="layui-card">
+        <div class="layui-card-body">
+            <table class="layui-table" lay-skin="nob">
+                <thead>
+                    <tr>
+                        <th width="60">ID</th>
+                        <th>角色编码</th>
+                        <th>角色名称</th>
+                        <th>描述</th>
+                        <th width="80">状态</th>
+                        <th width="180">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for role in roles %}
+                    <tr>
+                        <td>{{ role['id'] }}</td>
+                        <td>{{ role['role_code'] }}</td>
+                        <td>{{ role['role_name'] }}</td>
+                        <td>{{ role['description'] or '-' }}</td>
+                        <td>
+                            {% if role['status'] == 1 %}
+                            <span class="status-badge status-active">启用</span>
+                            {% else %}
+                            <span class="status-badge status-inactive">禁用</span>
+                            {% end %}
+                        </td>
+                        <td>
+                            {% if not role['is_default'] %}
+                            <button class="layui-btn layui-btn-xs" onclick="editRole({{ role['id'] }})">编辑</button>
+                            <button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteRole({{ role['id'] }})">删除</button>
+                            {% else %}
+                            <span style="color:#999;font-size:12px;">默认角色</span>
+                            {% end %}
+                            <button class="layui-btn layui-btn-xs layui-btn-normal" onclick="bindFunctions({{ role['id'] }}, '{{ role["role_name"] }}')">绑定功能</button>
+                        </td>
+                    </tr>
+                    {% end %}
+                    {% if not roles %}
+                    <tr><td colspan="6" style="text-align:center;color:#999;">暂无数据</td></tr>
+                    {% end %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 分页区 -->
+    <div id="pagination" style="text-align: center; margin-top: 20px;"></div>
+</div>
+
+<script>
+var currentPage = {{ page }};
+var totalPages = {{ total_pages }};
+var keyword = "{{ keyword }}";
+var pageSize = {{ page_size }};
+
+function renderPagination() {
+    var html = '<div class="layui-box layui-laypage layui-laypage-default">';
+    if (currentPage > 1) {
+        html += '<a href="javascript:void(0)" onclick="goPage(' + (currentPage-1) + ')" class="layui-laypage-prev">上一页</a>';
+    }
+    for (var i = 1; i <= totalPages; i++) {
+        if (i === currentPage) {
+            html += '<a href="javascript:void(0)" class="layui-laypage-curr"><em class="layui-laypage-em" style="background:#1e9fff"></em><em>' + i + '</em></a>';
+        } else {
+            html += '<a href="javascript:void(0)" onclick="goPage(' + i + ')">' + i + '</a>';
+        }
+    }
+    if (currentPage < totalPages) {
+        html += '<a href="javascript:void(0)" onclick="goPage(' + (currentPage+1) + ')" class="layui-laypage-next">下一页</a>';
+    }
+    html += '<span class="layui-laypage-count">共 ' + {{ total }} + ' 条</span>';
+    html += '</div>';
+    document.getElementById('pagination').innerHTML = html;
+}
+
+function goPage(page) {
+    window.location.href = '?page=' + page + '&keyword=' + encodeURIComponent(keyword);
+}
+
+renderPagination();
+
+// 新增角色
+document.getElementById('btnAdd').addEventListener('click', function() {
+    layer.open({
+        type: 1,
+        title: '新增角色',
+        area: ['450px', '300px'],
+        content: '<div style="padding:20px">' +
+            '<form class="layui-form" lay-filter="newRoleForm">' +
+            '<div class="layui-form-item"><label class="layui-form-label">角色编码</label>' +
+            '<div class="layui-input-block"><input type="text" name="role_code" required lay-verify="required" placeholder="如: editor" class="layui-input"></div></div>' +
+            '<div class="layui-form-item"><label class="layui-form-label">角色名称</label>' +
+            '<div class="layui-input-block"><input type="text" name="role_name" required lay-verify="required" class="layui-input"></div></div>' +
+            '<div class="layui-form-item"><label class="layui-form-label">描述</label>' +
+            '<div class="layui-input-block"><textarea name="description" class="layui-textarea"></textarea></div></div>' +
+            '<div class="layui-form-item"><div class="layui-input-block">' +
+            '<button class="layui-btn" lay-submit lay-filter="submitNew">保存</button>' +
+            '<button type="button" class="layui-btn layui-btn-primary" onclick="layer.closeAll()">取消</button>' +
+            '</div></div></form></div>',
+        success: function(layero) {
+            layui.form.render();
+            layui.form.on('submit(submitNew)', function(data) {
+                data.field.action = 'create';
+                layui.$.post('/admin/role', layui.$param(data.field), function(res) {
+                    var result = typeof res === 'string' ? JSON.parse(res) : res;
+                    if (result.success) {
+                        layer.msg(result.message, {icon: 1}, function() {
+                            layer.closeAll();
+                            location.reload();
+                        });
+                    } else {
+                        layer.msg(result.message, {icon: 2});
+                    }
+                });
+                return false;
+            });
+        }
+    });
+});
+
+// 编辑角色
+function editRole(id) {
+    layui.$.get('/admin/role/detail?id=' + id, function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (result.success) {
+            var role = result.role;
+            layer.open({
+                type: 1,
+                title: '编辑角色',
+                area: ['450px', '300px'],
+                content: '<div style="padding:20px">' +
+                    '<form class="layui-form" lay-filter="editRoleForm">' +
+                    '<input type="hidden" name="id" value="' + role.id + '">' +
+                    '<div class="layui-form-item"><label class="layui-form-label">角色编码</label>' +
+                    '<div class="layui-input-block"><input type="text" value="' + role.role_code + '" disabled class="layui-input"></div></div>' +
+                    '<div class="layui-form-item"><label class="layui-form-label">角色名称</label>' +
+                    '<div class="layui-input-block"><input type="text" name="role_name" value="' + role.role_name + '" required lay-verify="required" class="layui-input"></div></div>' +
+                    '<div class="layui-form-item"><label class="layui-form-label">描述</label>' +
+                    '<div class="layui-input-block"><textarea name="description" class="layui-textarea">' + (role.description||'') + '</textarea></div></div>' +
+                    '<div class="layui-form-item"><div class="layui-input-block">' +
+                    '<button class="layui-btn" lay-submit lay-filter="submitEdit">保存</button>' +
+                    '<button type="button" class="layui-btn layui-btn-primary" onclick="layer.closeAll()">取消</button>' +
+                    '</div></div></form></div>',
+                success: function(layero) {
+                    layui.form.render();
+                    layui.form.on('submit(submitEdit)', function(data) {
+                        data.field.action = 'update';
+                        layui.$.post('/admin/role', layui.$param(data.field), function(res) {
+                            var result = typeof res === 'string' ? JSON.parse(res) : res;
+                            if (result.success) {
+                                layer.msg(result.message, {icon: 1}, function() {
+                                    layer.closeAll();
+                                    location.reload();
+                                });
+                            } else {
+                                layer.msg(result.message, {icon: 2});
+                            }
+                        });
+                        return false;
+                    });
+                }
+            });
+        }
+    });
+}
+
+// 删除角色
+function deleteRole(id) {
+    layer.confirm('确定要删除该角色吗？', {icon: 3, title:'提示'}, function(index) {
+        layui.$.post('/admin/role', {action: 'delete', id: id}, function(res) {
+            var result = typeof res === 'string' ? JSON.parse(res) : res;
+            if (result.success) {
+                layer.msg(result.message, {icon: 1}, function() {
+                    layer.close(index);
+                    location.reload();
+                });
+            } else {
+                layer.msg(result.message, {icon: 2});
+            }
+        });
+    });
+}
+
+// 绑定功能（树形选择）
+function bindFunctions(roleId, roleName) {
+    layui.$.get('/admin/function/tree', function(res) {
+        var result = typeof res === 'string' ? JSON.parse(res) : res;
+        if (!result.success) return;
+        
+        // 获取当前角色已绑定的功能
+        layui.$.get('/admin/role/functions?role_id=' + roleId, function(res2) {
+            var result2 = typeof res2 === 'string' ? JSON.parse(res2) : res2;
+            var boundIds = [];
+            if (result2.success) {
+                boundIds = result2.functions.map(function(f){ return f.id; });
+            }
+            
+            // 构建树形HTML
+            var treeHtml = buildTreeHtml(result.tree, boundIds, roleId);
+            
+            layer.open({
+                type: 1,
+                title: '绑定功能 - ' + roleName,
+                area: ['500px', '500px'],
+                content: '<div style="padding:20px;height:420px;overflow-y:auto;">' + treeHtml + '</div>' +
+                    '<div style="padding:10px 20px;text-align:right;">' +
+                    '<button class="layui-btn" id="btnSaveFunctions">保存</button>' +
+                    '<button type="button" class="layui-btn layui-btn-primary" onclick="layer.closeAll()">取消</button>' +
+                    '</div>',
+                success: function(layero) {
+                    layui.form.render();
+                    document.getElementById('btnSaveFunctions').addEventListener('click', function() {
+                        var checkedIds = [];
+                        layero.find('input.layui-checkbox-check').each(function() {
+                            if (this.className.indexOf('layui-icon-ok') > -1) {
+                                checkedIds.push(this.getAttribute('data-value'));
+                            }
+                        });
+                        layui.$.post('/admin/role', {
+                            action: 'bind_functions',
+                            role_id: roleId,
+                            function_ids: checkedIds.join(',')
+                        }, function(res) {
+                            var result = typeof res === 'string' ? JSON.parse(res) : res;
+                            if (result.success) {
+                                layer.msg(result.message, {icon: 1}, function() {
+                                    layer.closeAll();
+                                    location.reload();
+                                });
+                            } else {
+                                layer.msg(result.message, {icon: 2});
+                            }
+                        });
+                    });
+                }
+            });
+        });
+    });
+}
+
+function buildTreeHtml(tree, boundIds, roleId) {
+    var html = '<form class="layui-form" lay-filter="funcTreeForm"><div class="layui-form">';
+    html += '<div class="layui-btn-group" style="margin-bottom:10px;">';
+    html += '<button type="button" class="layui-btn layui-btn-xs" onclick="checkAll(true)">全选</button>';
+    html += '<button type="button" class="layui-btn layui-btn-xs" onclick="checkAll(false)">取消全选</button>';
+    html += '<button type="button" class="layui-btn layui-btn-xs" onclick="expandAll(true)">展开</button>';
+    html += '<button type="button" class="layui-btn layui-btn-xs" onclick="expandAll(false)">收起</button>';
+    html += '</div>';
+    
+    function renderNodes(nodes, parentId) {
+        nodes.forEach(function(node) {
+            var isChecked = boundIds.indexOf(node.id) > -1 || node.children.some(function(c) {
+                return boundIds.indexOf(c.id) > -1;
+            });
+            html += '<div class="layui-form-item" style="margin-bottom:5px;padding-left:' + (node.depth||0) * 20 + 'px;">';
+            html += '<input type="checkbox" name="function_ids" value="' + node.id + '" title="' + node.name + '" ' + (isChecked ? 'checked' : '') + ' data-parent="' + (parentId||0) + '">';
+            html += '</div>';
+            if (node.children && node.children.length > 0) {
+                renderNodes(node.children, node.id);
+            }
+        });
+    }
+    
+    // 添加深度信息
+    function addDepth(nodes, depth) {
+        nodes.forEach(function(n) {
+            n.depth = depth;
+            if (n.children) addDepth(n.children, depth + 1);
+        });
+    }
+    addDepth(tree, 0);
+    renderNodes(tree);
+    
+    html += '</div></form>';
+    return html;
+}
+
+function checkAll(checked) {
+    var inputs = document.querySelectorAll('input[name="function_ids"]');
+    inputs.forEach(function(input) { input.checked = checked; });
+}
+
+function expandAll(expand) {
+    // 简化处理：默认全部显示
+}
+
+layui.use(['form'], function(){
+    layui.form.on('submit(searchBtn)', function(data) {
+        window.location.href = '?page=1&keyword=' + encodeURIComponent(data.field.keyword);
+        return false;
+    });
+});
+</script>
+</body>
+</html>

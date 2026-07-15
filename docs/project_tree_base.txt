@@ -1,0 +1,24 @@
+Foresee（瞭望系统）核心目录骨架（仅源码，不含 __pycache__ 缓存）:
+
+Foresee
+├── app.py
+├── handlers/
+│   ├── __init__.py
+│   ├── auth.py
+│   └── admin.py
+├── templates/
+│   ├── login.html
+│   └── admin.html
+├── static/
+│   └── css/
+│       └── style.css
+└── docs/
+    ├── codingprompt.txt
+    ├── constraint.md
+    ├── progress.md
+    ├── project_tree_base.txt
+    ├── project_tree_full.txt
+    ├── requirement.md
+    ├── role.md
+    ├── template.md
+    └── test_case.md
